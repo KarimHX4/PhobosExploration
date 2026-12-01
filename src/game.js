@@ -375,7 +375,7 @@ function catReact(c) {
 function sampleFx(v) {
   const near = [...$('ov').querySelectorAll('.smp')].filter(e => Math.abs(parseFloat(e.style.left) - v.x * 100) < 6).length;
   const el = document.createElement('div'); el.className = 'ft smp'; el.textContent = '+1 ' + MINC[v.min].name.toLowerCase();
-  el.style.left = (v.x * 100) + '%'; el.style.top = ((hy(v.x * W) - 26 - near * 9) / H * 100) + '%'; el.style.color = MINC[v.min].col; $('ov').appendChild(el); setTimeout(() => el.remove(), 2800);
+  el.style.left = (v.x * 100) + '%'; el.style.top = ((hy(v.x * W) - 26 - near * 9) / H * 100) + '%'; el.style.color = MINC[v.min].col; $('ov').appendChild(el); setTimeout(() => el.remove(), 1400);
   tone(PEN[4] * 2, .35, 'sine', .05); tone(PEN[6] * 2, .5, 'sine', .035, .09);
   const chip = document.getElementById('mn-' + v.min); if (chip) { chip.classList.remove('pop'); void chip.offsetWidth; chip.classList.add('pop'); }
 }
@@ -822,6 +822,7 @@ $('dlg').addEventListener('click', e => {
 $('bMenu').onclick = () => dialog(`<h2>Menu</h2><p class="small">La partie se sauvegarde toute seule dans ce navigateur, toutes les 10 secondes. Hors ligne, les machines continuent de creuser (jusqu’à 2 h).</p>
 <p class="small">Astuce : maintenez le doigt ou la souris sur le sol pour creuser en continu. La touche S lance un scan MIRS, la touche P met le jeu en pause.</p>
 <p class="small">MMX (Martian Moons eXploration) est une vraie mission de la JAXA vers Phobos, avec l’instrument MIRS fourni par la France. Miner toute la lune, en revanche, est pure fiction.</p>
+<p class="small">Version du ${esc((document.querySelector('meta[name=mmx-build]') || {}).content || '?')}</p>
 <div class="row2"><button class="btn" data-d="save">Sauvegarder</button><button class="btn" data-d="confirmNew">Nouvelle partie</button><button class="btn" data-d="quit">Quitter le jeu</button><button class="btn pri" data-d="close">Fermer</button></div>`);
 $('bSnd').onclick = e => { AU.on = !AU.on; e.currentTarget.setAttribute('aria-pressed', AU.on); savePrefs(); if (AU.on) { au(); sfx.buy(); } };
 $('bMus').onclick = e => { AU.mus = !AU.mus; e.currentTarget.setAttribute('aria-pressed', AU.mus); savePrefs(); music(AU.mus); };
