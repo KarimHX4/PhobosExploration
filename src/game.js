@@ -91,15 +91,24 @@ const CH = [[110, 164.8, 220, 277.2], [98, 146.8, 196, 246.9], [87.3, 130.8, 174
 function music(on) {
   const c = au(); if (!c) return;
   if (on && !AU.pad) {
-    const g = c.createGain(); g.gain.value = 0; g.gain.linearRampToValueAtTime(.05, c.currentTime + 3);
-    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700; lp.Q.value = .4;
-    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = .07; lg.gain.value = 260; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
-    const os = CH[0].map((f, i) => { const o = c.createOscillator(); o.type = i % 2 ? 'triangle' : 'sine'; o.frequency.value = f; o.detune.value = (i - 1.5) * 4; o.connect(lp); o.start(); return o; });
-    lp.connect(g); g.connect(AU.g); let k = 0;
-    const iv = setInterval(() => { k = (k + 1) % CH.length; os.forEach((o, i) => o.frequency.setTargetAtTime(CH[k][i], c.currentTime, 2.5)); }, 11000);
-    AU.pad = { g, os, lfo, iv };
+    const g = c.createGain(); g.gain.setValueAtTime(0, c.currentTime); g.gain.linearRampToValueAtTime(.11, c.currentTime + 2.5);
+    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; lp.Q.value = .5;
+    const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = .08; lg.gain.value = 500; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+    const os = CH[0].map((f, i) => { const o = c.createOscillator(); o.type = i % 2 ? 'triangle' : 'sine'; o.frequency.value = f * 2; o.detune.value = (i - 1.5) * 5; o.connect(lp); o.start(); return o; });
+    lp.connect(g); g.connect(AU.g);
+    // petite mélodie de carillons, douce et espacée
+    const dl = c.createDelay(); dl.delayTime.value = .42; const fb = c.createGain(); fb.gain.value = .35; dl.connect(fb); fb.connect(dl);
+    const mg = c.createGain(); mg.gain.value = 1; mg.connect(AU.g); mg.connect(dl); dl.connect(AU.g);
+    let k = 0, step = 0;
+    const bell = (f, t0, v) => { const o = c.createOscillator(), e = c.createGain(); o.type = 'triangle'; o.frequency.value = f; e.gain.setValueAtTime(0, t0); e.gain.linearRampToValueAtTime(v, t0 + .02); e.gain.exponentialRampToValueAtTime(.0001, t0 + 2.2); o.connect(e); e.connect(mg); o.start(t0); o.stop(t0 + 2.3); };
+    const iv = setInterval(() => {
+      step++;
+      if (step % 12 === 0) { k = (k + 1) % CH.length; os.forEach((o, i) => o.frequency.setTargetAtTime(CH[k][i] * 2, c.currentTime, 2)); }
+      if (Math.random() < .55) { const ch = CH[k], f = ch[(Math.random() * ch.length) | 0] * (Math.random() < .5 ? 4 : 8); bell(f, c.currentTime + Math.random() * .3, .045); }
+    }, 950);
+    AU.pad = { g, os, lfo, iv, mg };
   } else if (!on && AU.pad) {
-    const p = AU.pad; AU.pad = null; clearInterval(p.iv); p.g.gain.setTargetAtTime(0, c.currentTime, .5);
+    const p = AU.pad; AU.pad = null; clearInterval(p.iv); p.g.gain.setTargetAtTime(0, c.currentTime, .4); p.mg.gain.setTargetAtTime(0, c.currentTime, .4);
     setTimeout(() => { p.os.forEach(o => o.stop()); p.lfo.stop(); }, 2500);
   }
 }
@@ -825,7 +834,7 @@ $('bMenu').onclick = () => dialog(`<h2>Menu</h2><p class="small">La partie se sa
 <p class="small">Version du ${esc((document.querySelector('meta[name=mmx-build]') || {}).content || '?')}</p>
 <div class="row2"><button class="btn" data-d="save">Sauvegarder</button><button class="btn" data-d="confirmNew">Nouvelle partie</button><button class="btn" data-d="quit">Quitter le jeu</button><button class="btn pri" data-d="close">Fermer</button></div>`);
 $('bSnd').onclick = e => { AU.on = !AU.on; e.currentTarget.setAttribute('aria-pressed', AU.on); savePrefs(); if (AU.on) { au(); sfx.buy(); } };
-$('bMus').onclick = e => { AU.mus = !AU.mus; e.currentTarget.setAttribute('aria-pressed', AU.mus); savePrefs(); music(AU.mus); };
+$('bMus').onclick = e => { AU.mus = !AU.mus; e.currentTarget.setAttribute('aria-pressed', AU.mus); savePrefs(); music(AU.mus); if (S) toast(AU.mus ? 'Musique d’ambiance activée' : 'Musique d’ambiance coupée', P.lilac || P.l3); };
 $('bSnd').setAttribute('aria-pressed', AU.on); $('bMus').setAttribute('aria-pressed', AU.mus);
 function showEnd() {
   const tot = Object.values(S.minTot).reduce((a, b) => a + b, 0);
