@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MMX · Phobos</title>
-<meta name="mmx-build" content="01/12/2026 16:04">
+<meta name="mmx-build" content="01/12/2026 16:12">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -47,6 +47,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 .vm .lb{height:2px;margin:0 -5px;background:#2e2950;overflow:hidden}.vm .lb i{display:block;height:100%;background:currentColor}
 .vm.sel .lb{background:#2e295055}.vm.sel .lb i{background:#2e2950}
 .vm img{width:24px;height:24px;display:block}
+.vm .lnk{position:absolute;height:1.5px;background:currentColor;transform-origin:0 50%;opacity:.85;pointer-events:none}
 .vm.sel .tag{background:var(--vc);color:#2e2950;border-color:var(--vc)}
 @keyframes bob{50%{transform:rotate(45deg) translate(-2px,-2px)}}
 .ft{position:absolute;font:800 14px Nunito,sans-serif;color:var(--ink);text-shadow:0 1px 0 #2e2950,1px 0 0 #2e2950;transform:translate(-50%,-50%);animation:ft 1.3s ease-out forwards;white-space:nowrap}
@@ -261,7 +262,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
   <p class="lead">L’équipe de la mission MMX se pose sur Phobos avec un objectif fou : extraire toute la lune, tonne après tonne, et la renvoyer vers la Terre. Choisissez qui débarque.</p>
   <div id="resume"></div>
   <div class="chars" id="chars"></div>
-  <p class="small" style="margin:14px 0 0;text-align:right">Version du 01/12/2026 16:04</p>
+  <p class="small" style="margin:14px 0 0;text-align:right">Version du 01/12/2026 16:12</p>
 </div></div>
 
 <div class="modal" id="dlg"><div class="card" style="max-width:560px" id="dlgBody"></div></div>
@@ -441,7 +442,7 @@ const Core = (() => {
     let r = rnd(s) * tot; for (let i = 0; i < MIN.length; i++) { r -= w[i]; if (r <= 0) return MIN[i].id; } return 'oli';
   }
   function spawn(s, m) {
-    let x, tries = 0; do { x = 0.1 + Math.pow(rnd(s), 1.4) * 0.86; tries++; } while (tries < 20 && s.veins.some(v => Math.abs(v.x - x) < 0.09));
+    let x, tries = 0; do { x = 0.1 + Math.pow(rnd(s), 1.4) * 0.86; tries++; } while (tries < 20 && s.veins.some(v => Math.abs(v.x - x) < 0.11));
     s.veins.push({ id: s.vid++, x, r: 1.5 + rnd(s) * 2.5, min: pickMin(s, m), found: false, life: 0, max: 0, hide: 50 + rnd(s) * 70, seed: (rnd(s) * 1e6) | 0 });
   }
 
@@ -1211,7 +1212,7 @@ function updateHUD() {
   const ov = $('ov'), live = new Set();
   for (const v of S.veins) if (v.found) {
     live.add('vm' + v.id); let el = document.getElementById('vm' + v.id);
-    if (!el) { el = document.createElement('div'); el.className = 'vm'; el.id = 'vm' + v.id; el.innerHTML = mimg(v.min) + '<span class="tag"><span class="tx"></span><span class="lb"><i></i></span></span>'; ov.appendChild(el); }
+    if (!el) { el = document.createElement('div'); el.className = 'vm'; el.id = 'vm' + v.id; el.innerHTML = mimg(v.min) + '<span class="lnk"></span><span class="tag"><span class="tx"></span><span class="lb"><i></i></span></span>'; ov.appendChild(el); }
     el.style.color = MINC[v.min].col; el.style.setProperty('--vc', MINC[v.min].col); el.style.left = (v.x * 100) + '%'; el.style.top = ((hy(v.x * W) + 9) / H * 100) + '%';
     el.classList.toggle('sel', v.id === sel);
     const tg = (ov.clientWidth < 520 ? SHORT[v.min] : MINC[v.min].name) + (m.reveal ? ' ×' + nf(C.richOf(v, m), 1) : '');
@@ -1229,10 +1230,10 @@ function layoutTags(ov) {
   const items = [...ov.querySelectorAll('.vm')].map(el => { const tg = el.querySelector('.tag'); return { el, cx: parseFloat(el.style.left) / 100 * VW, top: parseFloat(el.style.top) / 100 * VH, w: tg.offsetWidth, h: tg.offsetHeight }; }).sort((a, b) => a.cx - b.cx);
   const placed = [], hit = (r) => placed.some(p => r.l < p.r + 4 && r.r > p.l - 4 && r.t < p.b + 3 && r.b > p.t - 3);
   for (const it of items) {
-    const rh = it.h + 4, dys = [24, 24 + rh, 24 + 2 * rh, -it.h - 2, -it.h - 2 - rh, 24 + 3 * rh], dxs = [0, 22, -22, 44, -44, 70, -70, 100, -100, 140, -140];
+    const rh = it.h + 6, dys = [26, 26 + rh, 26 + 2 * rh, -it.h - 4, -it.h - 4 - rh, 26 + 3 * rh], dxs = [0, 14, -14, 30, -30, 50, -50, 80, -80, 120, -120];
     let best = null;
-    for (const dy of dys) {
-      for (const dx of dxs) {
+    for (const dx of dxs) {
+      for (const dy of dys) {
         const l = it.cx + dx - it.w / 2, t = it.top + dy, r = { l, r: l + it.w, t, b: t + it.h };
         if (r.l < 2 || r.r > VW - 2 || r.t < 2 || r.b > VH - 2 || hit(r)) continue;
         best = { dx, dy, r }; break;
@@ -1242,6 +1243,8 @@ function layoutTags(ov) {
     if (!best) { const dy = Math.min(24, VH - 2 - it.h - it.top), l = Math.min(Math.max(it.cx - it.w / 2, 2), VW - 2 - it.w); best = { dx: l + it.w / 2 - it.cx, dy, r: { l, r: l + it.w, t: it.top + dy, b: it.top + dy + it.h } }; }
     placed.push(best.r);
     it.el.style.setProperty('--dx', best.dx + 'px'); it.el.style.setProperty('--dy', best.dy + 'px'); it.el.style.zIndex = best.dy < 0 ? 11 : 10;
+    const lk = it.el.querySelector('.lnk'), x0 = 12, y0 = best.dy < 0 ? 0 : 22, x1 = 12 + best.dx, y1 = best.dy < 0 ? best.dy + it.h : best.dy, L = Math.hypot(x1 - x0, y1 - y0);
+    lk.style.cssText = `left:${x0}px;top:${y0}px;width:${L}px;transform:rotate(${Math.atan2(y1 - y0, x1 - x0)}rad)`;
   }
 }
 

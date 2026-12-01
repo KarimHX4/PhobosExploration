@@ -173,7 +173,7 @@ const Core = (() => {
     let r = rnd(s) * tot; for (let i = 0; i < MIN.length; i++) { r -= w[i]; if (r <= 0) return MIN[i].id; } return 'oli';
   }
   function spawn(s, m) {
-    let x, tries = 0; do { x = 0.1 + Math.pow(rnd(s), 1.4) * 0.86; tries++; } while (tries < 20 && s.veins.some(v => Math.abs(v.x - x) < 0.09));
+    let x, tries = 0; do { x = 0.1 + Math.pow(rnd(s), 1.4) * 0.86; tries++; } while (tries < 20 && s.veins.some(v => Math.abs(v.x - x) < 0.11));
     s.veins.push({ id: s.vid++, x, r: 1.5 + rnd(s) * 2.5, min: pickMin(s, m), found: false, life: 0, max: 0, hide: 50 + rnd(s) * 70, seed: (rnd(s) * 1e6) | 0 });
   }
 
