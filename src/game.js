@@ -570,7 +570,7 @@ const TABS = {
       const m = C.M(S), vm = C.veinMult(S, m);
       C.MACH.forEach((mc, i) => { if (!C.machVisible(S, i)) return; const { q, c } = machCost(i), r = C.machRate(S, m, i) * vm;
         set(el, 'own' + i, S.own[i] ? '×' + S.own[i] : ''); set(el, 'rate' + i, fT(r) + '/s chacune' + (S.own[i] ? ' · total ' + fT(r * S.own[i]) + '/s' : ''));
-        set(el, 'cost' + i, fT(c)); set(el, 'q' + i, 'acheter ×' + q); const b = el.querySelector(`[data-buy="${i}"]`); if (b) b.classList.toggle('ok', c <= S.R); });
+        set(el, 'cost' + i, fT(c)); set(el, 'q' + i, 'acheter ×' + q); const b = el.querySelector(`[data-buy="${i}"]`); if (b) { b.classList.toggle('ok', c <= S.R); b.closest('.row').classList.toggle('poor', c > S.R); } });
     },
   },
   upg: {
@@ -586,7 +586,7 @@ const TABS = {
         `<div class="row inst">${ico(u)}<div><div class="nm">${esc(u.name)}</div><div class="ds">${esc(u.desc)}</div></div><small>${S.upg[u.id] > 1 ? fShort(S.upg[u.id] - 1) : ''}</small></div>`).join('');
       return h;
     },
-    update(el) { el.querySelectorAll('[data-upg]').forEach(b => { const u = C.UPG.find(x => x.id === b.dataset.upg); b.classList.toggle('ok', C.upgCost(S, u) <= S.R); }); },
+    update(el) { el.querySelectorAll('[data-upg]').forEach(b => { const u = C.UPG.find(x => x.id === b.dataset.upg); const can = C.upgCost(S, u) <= S.R; b.classList.toggle('ok', can); b.closest('.row').classList.toggle('poor', !can); }); },
   },
   res: {
     key: () => C.RES.map(r => S.res[r.id] ? 2 : C.resOpen(S, r) ? 1 : 0).join(''),
