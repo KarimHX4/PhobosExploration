@@ -1,6 +1,6 @@
 const C = require('./core.js');
 function fmt(t) { return (t / 60).toFixed(1) + ' min'; }
-function eff(s, cps) { const m = C.mods(s); return C.prod(s, m) + cps * C.clickBase(s, m) * 1.6; }
+function eff(s, cps) { const m = C.mods(s); return C.prod(s, m) + (cps + 2 * m.wrate * m.workers * C.BAL.workerK) * C.clickBase(s, m) * 1.6; }
 function play(char, seed, style) {
   const s = C.newState(char, seed); const dt = 0.5; const marks = [];
   let clickAcc = 0;

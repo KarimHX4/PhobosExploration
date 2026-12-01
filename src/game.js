@@ -381,6 +381,14 @@ function catReact(c) {
   else if (c === 5) { cat.vy = -40; sfx.meow(); }
   else if (c === 6) { cat.hold = true; cat.tx = Math.min(200, crew[S.char].x + 14); cat.mode = 'walk'; sfx.meow(); }
 }
+let wturn = 0;
+function workerDig(e) {
+  const m = C.M(S), ids = mates().slice(0, Math.min(2, m.workers)); if (!ids.length) return;
+  const c = crew[ids[wturn++ % ids.length]]; if (!c || !c.out) return;
+  const gx = e.x * W; c.tx = gx + (c.x < gx ? -6 : 6); c.dig = .45; c.work = 4;
+  if (Math.abs(c.x - c.tx) < 8) { puff(gx, hy(gx) - 1, e.rich ? 4 : 2, e.rich, e.v ? MINC[e.v.min].col : null); if (Math.random() < .3) { dents.push({ x: Math.round(gx), a: 1 }); if (dents.length > 50) dents.shift(); } }
+  if (e.found) { toast(C.CHARS[ids[(wturn - 1) % ids.length]].name + ' est tombé sur un filon de ' + MINC[e.v.min].name.toLowerCase() + ' !', MINC[e.v.min].col); sel = e.v.id; }
+}
 function sampleFx(v) {
   const near = [...$('ov').querySelectorAll('.smp')].filter(e => Math.abs(parseFloat(e.style.left) - v.x * 100) < 6).length;
   const el = document.createElement('div'); el.className = 'ft smp'; el.textContent = '+1 ' + MINC[v.min].name.toLowerCase();
@@ -457,9 +465,10 @@ function draw(t, dt) {
   }
   // équipage
   for (const id of ['cassandre', 'robin', 'karim']) {
-    const c = crew[id], me = id === S.char, sp = me ? 32 : introT >= 0 || endT >= 0 ? 16 : 7;
+    const c = crew[id], me = id === S.char, sp = me ? 32 : introT >= 0 || endT >= 0 || c.work > 0 ? 24 : 7;
     if (!c.out) continue;
-    if (!me && introT < 0 && endT < 0) { c.wait -= dt; if (c.wait <= 0) { c.tx = 22 + Math.random() * 120; c.wait = 5 + Math.random() * 7; } }
+    if (c.work > 0) c.work -= dt;
+    if (!me && introT < 0 && endT < 0 && !(c.work > 0)) { c.wait -= dt; if (c.wait <= 0) { c.tx = 22 + Math.random() * 120; c.wait = 5 + Math.random() * 7; } }
     const d = c.tx - c.x; if (Math.abs(d) > .6) { c.x += Math.sign(d) * Math.min(Math.abs(d), sp * dt); c.flip = d < 0; c.walk += dt; } else c.walk = 0;
     c.dig = Math.max(0, c.dig - dt);
     const rows = SPR[id], bob = c.walk && Math.floor(c.walk * 8) % 2 ? 1 : 0, sx = Math.round(c.x - 4), sy = Math.round(hy(c.x)) - rows.length - bob;
@@ -527,7 +536,8 @@ function handleEvents(quiet) {
       if (!quiet) { scanFx = { t: 0, rg: C.scanRange(S) }; sfx.scan(); }
       if (e.found.length) { sel = e.found[0].id; if (!quiet) { const rv = C.M(S).reveal; toast('MIRS : ' + e.found.length + ' signature' + (e.found.length > 1 ? 's' : '') + ' détectée' + (e.found.length > 1 ? 's' : '') + ' (' + e.found.map(v => MINC[v.min].name.toLowerCase()).join(', ') + ')', P.bl2); setTimeout(sfx.bell, 900); } }
       else if (!quiet && !C.M(S).auto) toast(C.activeVeins(S) >= C.veinCap(S) ? 'MIRS : tous les filons exploitables sont déjà ouverts' : 'MIRS : rien de neuf dans le champ, réessayez plus tard', P.l4);
-    } else if (e.type === 'sample') { if (!quiet) sampleFx(e.v); }
+    } else if (e.type === 'wdig') { if (!quiet) workerDig(e); }
+    else if (e.type === 'sample') { if (!quiet) sampleFx(e.v); }
     else if (e.type === 'done') { log('Filon de ' + MINC[e.v.min].name.toLowerCase() + ' épuisé : ' + e.n + ' échantillon' + (e.n > 1 ? 's' : '') + ' récolté' + (e.n > 1 ? 's' : '') + ', +' + fN(e.d) + ' données.'); if (sel === e.v.id) sel = null; }
     else if (e.type === 'buy') { if (!quiet) sfx.buy(); if (S.own[e.i] === e.q) { log('Nouvelle machine sur le terrain : ' + C.MACH[e.i].name + '.'); if (!quiet) toast('Nouvelle machine : ' + C.MACH[e.i].name, P.gold); } }
     else if (e.type === 'upg') { if (!quiet) sfx.buy(); }
@@ -549,11 +559,15 @@ function iconFor(i) {
   if (i === 7) { ln(8, 25, 30, 6, P.ink); ln(10, 25, 32, 6, P.l3); for (let k = 0; k < 6; k++) px(11 + k * 3.6, 22 - k * 3.2, P.gold); rc(30, 2, 2, 3, P.wh); px(30, 5, P.m2); }
   else if (i === 3) { for (let k = 0; k < 3; k++) { const xx = 10 + k * 10, yy = 10 + (k % 2) * 6; rc(xx - 1, yy, 3, 1, P.l0); px(xx, yy - 1, P.ink); px(xx - 2, yy - 1, P.l3); px(xx + 2, yy - 1, P.l3); px(xx, yy + 1, P.m2); } }
   else if (i === 't') { ln(12, 24, 26, 8, P.gold2); ln(13, 24, 27, 8, P.gold); ln(20, 5, 31, 12, P.l3); ln(20, 6, 31, 13, P.wh); px(19, 5, P.ink); px(32, 13, P.ink); }
+  else if (i === 'w') { MD[0](12, 25, .3, 0); ln(20, 24, 30, 12, P.gold2); ln(21, 24, 31, 12, P.gold); ln(26, 9, 35, 15, P.l3); }
   else if (i === 'd') { ln(20, 24, 20, 14, P.ink); for (let a = 0; a < 3.2; a += .12) px(20 + Math.cos(a + 3.3) * 9, 13 + Math.sin(a + 3.3) * 5, P.l1); px(20, 8, P.m2); ln(20, 13, 20, 9, P.l3); px(27, 4, P.bl2); px(30, 2, P.bl2); px(24, 6, P.bl2); }
   else if (i === 9) MD[9](20, 31, .3, 0);
   else if (i === 1) MD[1](20, 25, 0, 0, 1); else if (i === 4) MD[4](26, 25, 1, 0); else MD[i](20, 25, .3, 0);
   hyA.set(keep); X = cx; const u = c.toDataURL(); icons[i] = u; return u;
 }
+const mates = () => ['cassandre', 'robin', 'karim'].filter(id => id !== S.char);
+function upgName(u) { const n = mates().map(id => C.CHARS[id].name); if (u.id === 'w1') return n[0] + ' prend la pioche'; if (u.id === 'w2') return n[1] + ' prend la pioche aussi'; return u.name; }
+function upgDesc(u) { const n = mates().map(id => C.CHARS[id].name); if (u.id === 'w1') return n[0] + ' creuse à votre place, 2 coups par seconde, de préférence dans les filons'; if (u.id === 'w2') return n[1] + ' creuse aussi, 2 coups par seconde'; if (u.id === 'w3') return n[0] + ' et ' + n[1] + ' creusent deux fois plus vite'; return u.desc; }
 function machCost(i) { if (qty === 'max') { const q = Math.max(1, C.maxBuy(S, i)); return { q, c: C.costN(S, i, q) }; } return { q: qty, c: C.costN(S, i, qty) }; }
 const TABS = {
   mach: {
@@ -580,10 +594,10 @@ const TABS = {
       const ico = u => `<img src="${iconFor(u.mi !== undefined ? u.mi : u.id[0])}" alt="" width="40" height="30" style="image-rendering:pixelated;border-radius:6px">`;
       const done = C.UPG.filter(u => S.upg[u.id]).sort((a, b) => S.upg[b.id] - S.upg[a.id]);
       let h = av.length ? `<p class="small" style="margin:0 4px 10px">Achetées avec le régolithe.</p>` + av.map(u =>
-        `<div class="row">${ico(u)}<div><div class="nm">${esc(u.name)}</div><div class="ds">${esc(u.desc)}</div></div><button class="buy" data-upg="${u.id}">${fT(C.upgCost(S, u))}</button></div>`).join('')
+        `<div class="row">${ico(u)}<div><div class="nm">${esc(upgName(u))}</div><div class="ds">${esc(upgDesc(u))}</div></div><button class="buy" data-upg="${u.id}">${fT(C.upgCost(S, u))}</button></div>`).join('')
         : `<p class="empty">Aucune amélioration disponible pour l’instant. Les suivantes arrivent avec plus de machines et plus de tonnes extraites.</p>`;
       if (done.length) h += `<div class="sec">Installées · ${done.length}</div>` + done.map(u =>
-        `<div class="row inst">${ico(u)}<div><div class="nm">${esc(u.name)}</div><div class="ds">${esc(u.desc)}</div></div><small>${S.upg[u.id] > 1 ? fShort(S.upg[u.id] - 1) : ''}</small></div>`).join('');
+        `<div class="row inst">${ico(u)}<div><div class="nm">${esc(upgName(u))}</div><div class="ds">${esc(upgDesc(u))}</div></div><small>${S.upg[u.id] > 1 ? fShort(S.upg[u.id] - 1) : ''}</small></div>`).join('');
       return h;
     },
     update(el) { el.querySelectorAll('[data-upg]').forEach(b => { const u = C.UPG.find(x => x.id === b.dataset.upg); const can = C.upgCost(S, u) <= S.R; b.classList.toggle('ok', can); b.closest('.row').classList.toggle('poor', !can); }); },

@@ -1,7 +1,7 @@
 /* MMX · Phobos — moteur de jeu (sans DOM) */
 const Core = (() => {
   const PHOBOS = 1.06e13;
-  const BAL = { cost: 1.15, scanCD: 40, scanRange: 0.6, veinLife: 90, hidden: 4, dBase: 0.03, dK: 0.15, dExp: 0.35, veinK: 0.05, veinSamples: 1.5, clickSample: 0.02, prodScale: 0.6, resScale: 1 };
+  const BAL = { cost: 1.15, scanCD: 40, scanRange: 0.6, veinLife: 90, hidden: 4, dBase: 0.03, dK: 0.15, dExp: 0.35, veinK: 0.05, veinSamples: 1.5, clickSample: 0.02, workerK: 0.12, prodScale: 0.6, resScale: 1 };
 
   const CHARS = {
     cassandre: { id: 'cassandre', name: 'Cassandre', role: 'Géologue', branch: 'geo',
@@ -47,6 +47,9 @@ const Core = (() => {
     { id: 'd1', name: 'Antenne grand gain', desc: 'Données ×1,5', cost: 2500, eff: { d: 1.5 }, vis: s => s.M > 800 },
     { id: 'd2', name: 'Relais orbital', desc: 'Données ×1,5', cost: 3e6, eff: { d: 1.5 }, vis: s => s.M > 8e5 },
     { id: 'd3', name: 'Supercalculateur', desc: 'Données ×2', cost: 1e10, eff: { d: 2 }, vis: s => s.M > 3e9 },
+    { id: 'w1', name: 'Un équipier prend la pioche', desc: 'Un équipier creuse à votre place, 2 coups par seconde, de préférence dans les filons', cost: 1500, eff: { workers: 1 }, vis: s => s.M > 600 },
+    { id: 'w2', name: 'Le second équipier aussi', desc: 'Le second équipier creuse à son tour, 2 coups par seconde', cost: 4e4, eff: { workers: 1 }, vis: s => !!s.upg.w1 && s.M > 1.5e4 },
+    { id: 'w3', name: 'Cadence d’équipe', desc: 'Les équipiers creusent deux fois plus vite', cost: 3e6, eff: { wrate: 2 }, vis: s => !!s.upg.w2 && s.M > 1e6 },
   ];
   MACH.forEach((mc, i) => TH.forEach((th, k) => UPG.push({
     id: 'u' + i + '_' + k, name: mc.name + ' · ' + LV[k], desc: mc.name + ' ×2', mi: i,
@@ -115,12 +118,12 @@ const Core = (() => {
     if (e.click) m.click *= e.click; if (e.clickPct) m.clickPct += e.clickPct; if (e.all) m.all *= e.all; if (e.d) m.d *= e.d;
     if (e.rich) m.rich += e.rich; if (e.life) m.life *= e.life; if (e.cd) m.cd *= e.cd; if (e.range) m.range *= e.range;
     if (e.auto) m.auto = true; if (e.reveal) m.reveal = true; if (e.samples) m.samples *= e.samples; if (e.mars) m.mars *= e.mars;
-    if (e.extra) m.extra += e.extra; if (e.achPct) m.achPct += e.achPct;
+    if (e.extra) m.extra += e.extra; if (e.achPct) m.achPct += e.achPct; if (e.workers) m.workers += e.workers; if (e.wrate) m.wrate *= e.wrate;
     if (e.machOne) m.mach[e.machOne[0]] *= e.machOne[1]; if (e.machSet) e.machSet[0].forEach(i => (m.mach[i] *= e.machSet[1]));
   }
   function mods(s) {
     const m = { click: 1, clickPct: 0, all: BAL.prodScale, mach: MACH.map(() => 1), d: 1, rich: 0, life: 1, cd: 1, range: 1, auto: false, reveal: false,
-      samples: 1, mars: 1, extra: 0, achPct: 0, upgDisc: 1, resDisc: { geo: 1, crew: 1, opt: 1 } };
+      samples: 1, mars: 1, extra: 0, achPct: 0, workers: 0, wrate: 1, upgDisc: 1, resDisc: { geo: 1, crew: 1, opt: 1 } };
     if (s.char === 'cassandre') { m.click *= 2; m.rich += 0.25; m.samples *= 2; m.resDisc.geo = 0.6; }
     if (s.char === 'robin') { m.d *= 1.25; m.all *= 1.05; m.life *= 1.25; m.resDisc.crew = 0.6; }
     if (s.char === 'karim') { m.cd *= 0.7; m.range *= 1.4; m.upgDisc = 0.8; m.resDisc.opt = 0.6; }
@@ -147,10 +150,10 @@ const Core = (() => {
   function reveal(s, v, m) { v.found = true; v.life = v.max = BAL.veinLife * m.life; v.acc = 0; v.got = 0; }
   function giveSample(s, v) { s.min[v.min]++; s.minTot[v.min]++; v.got = (v.got || 0) + 1; s.ev.push({ type: 'sample', v }); }
 
-  function click(s, x) {
+  function click(s, x, k = 1) {
     if (s.end) return { amt: 0 };
-    const m = M(s); let amt = clickBase(s, m), v = veinAt(s, x), found = false;
-    if (v) { if (!v.found && activeVeins(s) < veinCap(s)) { reveal(s, v, m); found = true; s.ev.push({ type: 'reveal', v, manual: true }); } amt *= richOf(v, m); if (v.found) v.acc = (v.acc || 0) + BAL.clickSample * m.samples; }
+    const m = M(s); let amt = clickBase(s, m) * k, v = veinAt(s, x), found = false;
+    if (v) { if (!v.found && activeVeins(s) < veinCap(s)) { reveal(s, v, m); found = true; s.ev.push({ type: 'reveal', v, manual: true }); } amt *= richOf(v, m); if (v.found) v.acc = (v.acc || 0) + BAL.clickSample * m.samples * (k < 1 ? .5 : 1); }
     s.R += amt; s.M += amt; s.clicks++;
     return { amt, v, found };
   }
@@ -197,6 +200,14 @@ const Core = (() => {
     if (s.purr > 0) s.purr = Math.max(0, s.purr - dt); if (s.purrCD > 0) s.purrCD = Math.max(0, s.purrCD - dt);
     if (s.scanCD > 0) s.scanCD = Math.max(0, s.scanCD - dt);
     if (m.auto && s.scanCD <= 0) scan(s);
+    if (m.workers) {
+      s.wacc = (s.wacc || 0) + dt * 2 * m.wrate * m.workers;
+      while (s.wacc >= 1) {
+        s.wacc -= 1; const fv = s.veins.filter(v => v.found);
+        const x = fv.length && rnd(s) < .85 ? Math.min(.97, Math.max(.1, fv[(rnd(s) * fv.length) | 0].x + (rnd(s) - .5) * .05)) : .12 + rnd(s) * .84;
+        const r = click(s, x, BAL.workerK); s.ev.push({ type: 'wdig', x, rich: !!r.v, found: r.found, v: r.v });
+      }
+    }
     for (let k = s.veins.length - 1; k >= 0; k--) {
       const v = s.veins[k];
       if (v.found) {
