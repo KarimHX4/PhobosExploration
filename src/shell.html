@@ -41,8 +41,10 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 .view canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 #ov{position:absolute;inset:0;pointer-events:none}
 .vm{position:absolute;transform:translate(-50%,0);display:flex;flex-direction:column;align-items:center;gap:2px}
-.vm .tag{font:700 12px/1 Nunito,sans-serif;background:#2e2950e0;border:1px solid currentColor;border-radius:4px;padding:3px 5px;white-space:nowrap}
-.vm .lb{width:34px;height:3px;background:#2e2950;border-radius:2px;overflow:hidden}.vm .lb i{display:block;height:100%;background:currentColor}
+.vm .stem{width:1px;height:calc(3px + var(--row,0) * var(--rh,21px));background:currentColor;opacity:.7}
+.vm .tag{font:700 12px/1 Nunito,sans-serif;background:#2e2950f0;border:1px solid currentColor;border-radius:4px;padding:3px 5px 0;white-space:nowrap;display:flex;flex-direction:column;align-items:stretch;gap:2px;transform:translateX(var(--dx,0px))}
+.vm .lb{height:2px;margin:0 -5px;background:#2e2950;overflow:hidden}.vm .lb i{display:block;height:100%;background:currentColor}
+.vm.sel .lb{background:#2e295055}.vm.sel .lb i{background:#2e2950}
 .vm .dia{width:7px;height:7px;background:currentColor;transform:rotate(45deg)}
 .vm.sel .tag{background:var(--vc);color:#2e2950;border-color:var(--vc)}
 @keyframes bob{50%{transform:rotate(45deg) translate(-2px,-2px)}}
@@ -165,8 +167,11 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 @media(max-width:980px){.grid>section:first-child{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 10px;margin-top:-6px}}
 @media(max-width:600px){.top{gap:8px;padding-bottom:8px}.brand canvas{width:28px;height:28px}.brand b{font-size:18px}.tools{margin-left:auto}.tb{padding:6px 9px;min-height:38px;font-size:13px}
 .stats{order:3;flex-basis:100%;gap:6px}.st{padding:4px 9px}.st b{font-size:17px}.st .k{font-size:11px}.mn{font-size:14px}
-.hudtl span{display:none}.hudtl b{font-size:13px}#toasts{max-width:64%}.toast{font-size:12px;padding:4px 8px}.hint{font-size:12px}
+.hudtl span{display:none}.vm .tag{font-size:11px;padding:2px 4px 0}.vm .lb{margin:0 -4px}.hudtl b{font-size:13px}#toasts{max-width:64%}.toast{font-size:12px;padding:4px 8px}.hint{font-size:12px}
 .scan{min-height:46px}.ctrl{gap:8px;margin-top:8px}.row{grid-template-columns:34px minmax(0,1fr) auto;gap:8px;padding:8px 4px}.row img{width:34px;height:auto}.buy{min-width:92px}}
+.pause{position:absolute;inset:0;z-index:20;background:#1f1b36b8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:16px;cursor:default}
+.pause[hidden]{display:none}.pause b{font:600 clamp(26px,5vw,40px)/1 'Pixelify Sans',sans-serif;color:var(--pink)}.pause span{font-size:14px;color:var(--mut);max-width:34ch}
+#bPause[aria-pressed=true]{border-color:var(--coral);color:var(--coral)}
 @media (prefers-reduced-motion:reduce){.vm .dia,.ft,.toast{animation:none}}
 </style>
 </head>
@@ -182,6 +187,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
     <div class="tools">
       <button class="tb" id="bSnd" aria-pressed="true">Sons</button>
       <button class="tb" id="bMus" aria-pressed="false">Ambiance</button>
+      <button class="tb" id="bPause" aria-pressed="false">Pause</button>
       <button class="tb" id="bMenu">Menu</button>
     </div>
   </header>
@@ -193,6 +199,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
         <div class="hudtl"><b id="chapName">Atterrissage</b><span id="pct">Phobos extrait : 0 %</span></div>
         <div id="toasts" aria-live="polite"></div>
         <div class="hint" id="hint">Touchez le sol pour creuser</div>
+        <div class="pause" id="pauseOv" hidden><b>Pause</b><span>La mission attend votre retour. Rien ne bouge, même hors ligne.</span><button class="btn pri" id="bPlay">Reprendre</button></div>
       </div>
       <div class="ctrl">
         <button class="scan" id="bScan"><span class="fill" id="scanFill"></span><span class="lbl"><span id="scanLbl">Scanner avec MIRS_2</span><small id="scanSub">Spectromètre infrarouge</small></span></button>

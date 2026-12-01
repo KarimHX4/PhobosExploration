@@ -41,8 +41,10 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 .view canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 #ov{position:absolute;inset:0;pointer-events:none}
 .vm{position:absolute;transform:translate(-50%,0);display:flex;flex-direction:column;align-items:center;gap:2px}
-.vm .tag{font:700 12px/1 Nunito,sans-serif;background:#2e2950e0;border:1px solid currentColor;border-radius:4px;padding:3px 5px;white-space:nowrap}
-.vm .lb{width:34px;height:3px;background:#2e2950;border-radius:2px;overflow:hidden}.vm .lb i{display:block;height:100%;background:currentColor}
+.vm .stem{width:1px;height:calc(3px + var(--row,0) * var(--rh,21px));background:currentColor;opacity:.7}
+.vm .tag{font:700 12px/1 Nunito,sans-serif;background:#2e2950f0;border:1px solid currentColor;border-radius:4px;padding:3px 5px 0;white-space:nowrap;display:flex;flex-direction:column;align-items:stretch;gap:2px;transform:translateX(var(--dx,0px))}
+.vm .lb{height:2px;margin:0 -5px;background:#2e2950;overflow:hidden}.vm .lb i{display:block;height:100%;background:currentColor}
+.vm.sel .lb{background:#2e295055}.vm.sel .lb i{background:#2e2950}
 .vm .dia{width:7px;height:7px;background:currentColor;transform:rotate(45deg)}
 .vm.sel .tag{background:var(--vc);color:#2e2950;border-color:var(--vc)}
 @keyframes bob{50%{transform:rotate(45deg) translate(-2px,-2px)}}
@@ -165,8 +167,11 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 @media(max-width:980px){.grid>section:first-child{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 10px;margin-top:-6px}}
 @media(max-width:600px){.top{gap:8px;padding-bottom:8px}.brand canvas{width:28px;height:28px}.brand b{font-size:18px}.tools{margin-left:auto}.tb{padding:6px 9px;min-height:38px;font-size:13px}
 .stats{order:3;flex-basis:100%;gap:6px}.st{padding:4px 9px}.st b{font-size:17px}.st .k{font-size:11px}.mn{font-size:14px}
-.hudtl span{display:none}.hudtl b{font-size:13px}#toasts{max-width:64%}.toast{font-size:12px;padding:4px 8px}.hint{font-size:12px}
+.hudtl span{display:none}.vm .tag{font-size:11px;padding:2px 4px 0}.vm .lb{margin:0 -4px}.hudtl b{font-size:13px}#toasts{max-width:64%}.toast{font-size:12px;padding:4px 8px}.hint{font-size:12px}
 .scan{min-height:46px}.ctrl{gap:8px;margin-top:8px}.row{grid-template-columns:34px minmax(0,1fr) auto;gap:8px;padding:8px 4px}.row img{width:34px;height:auto}.buy{min-width:92px}}
+.pause{position:absolute;inset:0;z-index:20;background:#1f1b36b8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:16px;cursor:default}
+.pause[hidden]{display:none}.pause b{font:600 clamp(26px,5vw,40px)/1 'Pixelify Sans',sans-serif;color:var(--pink)}.pause span{font-size:14px;color:var(--mut);max-width:34ch}
+#bPause[aria-pressed=true]{border-color:var(--coral);color:var(--coral)}
 @media (prefers-reduced-motion:reduce){.vm .dia,.ft,.toast{animation:none}}
 </style>
 </head>
@@ -182,6 +187,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
     <div class="tools">
       <button class="tb" id="bSnd" aria-pressed="true">Sons</button>
       <button class="tb" id="bMus" aria-pressed="false">Ambiance</button>
+      <button class="tb" id="bPause" aria-pressed="false">Pause</button>
       <button class="tb" id="bMenu">Menu</button>
     </div>
   </header>
@@ -193,6 +199,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
         <div class="hudtl"><b id="chapName">Atterrissage</b><span id="pct">Phobos extrait : 0 %</span></div>
         <div id="toasts" aria-live="polite"></div>
         <div class="hint" id="hint">Touchez le sol pour creuser</div>
+        <div class="pause" id="pauseOv" hidden><b>Pause</b><span>La mission attend votre retour. Rien ne bouge, même hors ligne.</span><button class="btn pri" id="bPlay">Reprendre</button></div>
       </div>
       <div class="ctrl">
         <button class="scan" id="bScan"><span class="fill" id="scanFill"></span><span class="lbl"><span id="scanLbl">Scanner avec MIRS_2</span><small id="scanSub">Spectromètre infrarouge</small></span></button>
@@ -450,6 +457,7 @@ const SPR = {
 };
 const HELM = { cassandre: 3, robin: 4, karim: 4 };
 const MINC = Object.fromEntries(C.MIN.map(m => [m.id, m]));
+const SHORT = { oli: 'Olivine', pyr: 'Pyroxène', phy: 'Phyllo.', car: 'Carbonés', mar: 'Martien' };
 const BY = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 const th = (x, y) => (BY[y & 3][x & 3] + .5) / 16;
 const pick = (ramp, v, x, y) => { let i = Math.floor(v) + ((v - Math.floor(v)) > th(x, y) ? 1 : 0); return ramp[Math.max(0, Math.min(ramp.length - 1, i))]; };
@@ -705,7 +713,7 @@ function draw(t, dt) {
 const view = $('view'); let holdIv = null, lastPX = .5;
 function evX(e) { const r = cv.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); }
 function dig(fx) {
-  if (!S || S.end) return;
+  if (!S || S.end || S.paused) return;
   au(); const r = C.click(S, fx), gx = fx * W, g = hy(gx);
   const me = crew[S.char]; me.tx = gx + (me.x < gx ? -7 : 7); me.dig = .45;
   dents.push({ x: Math.round(gx + (Math.random() - .5) * 4), a: 1 }); if (dents.length > 50) dents.shift();
@@ -722,9 +730,9 @@ view.addEventListener('pointermove', e => { if (holdIv) lastPX = evX(e); hover =
 view.addEventListener('pointerleave', () => { hover = null; });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => view.addEventListener(n, () => { clearInterval(holdIv); holdIv = null; }));
 
-function doScan() { if (!S || S.end) return; au(); C.scan(S); }
+function doScan() { if (!S || S.end || S.paused) return; au(); C.scan(S); }
 $('bScan').addEventListener('click', doScan);
-document.addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input,textarea')) return; if (e.key === 's' || e.key === 'S') doScan(); });
+document.addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input,textarea')) return; if (e.key === 's' || e.key === 'S') doScan(); if ((e.key === 'p' || e.key === 'P') && S) setPause(!S.paused); });
 
 /* ---------- événements du moteur ---------- */
 function handleEvents(quiet) {
@@ -895,22 +903,57 @@ function updateHUD() {
   const ov = $('ov'), live = new Set();
   for (const v of S.veins) if (v.found) {
     live.add('vm' + v.id); let el = document.getElementById('vm' + v.id);
-    if (!el) { el = document.createElement('div'); el.className = 'vm'; el.id = 'vm' + v.id; el.innerHTML = '<span class="dia"></span><span class="tag"></span><span class="lb"><i></i></span>'; ov.appendChild(el); }
+    if (!el) { el = document.createElement('div'); el.className = 'vm'; el.id = 'vm' + v.id; el.innerHTML = '<span class="dia"></span><span class="stem"></span><span class="tag"><span class="tx"></span><span class="lb"><i></i></span></span>'; ov.appendChild(el); }
     el.style.color = MINC[v.min].col; el.style.setProperty('--vc', MINC[v.min].col); el.style.left = (v.x * 100) + '%'; el.style.top = ((hy(v.x * W) + 9) / H * 100) + '%';
     el.classList.toggle('sel', v.id === sel);
-    const tg = MINC[v.min].name + (m.reveal ? ' ×' + nf(C.richOf(v, m), 1) : '');
-    const tgEl = el.querySelector('.tag'); if (tgEl.textContent !== tg) tgEl.textContent = tg;
+    const tg = (ov.clientWidth < 520 ? SHORT[v.min] : MINC[v.min].name) + (m.reveal ? ' ×' + nf(C.richOf(v, m), 1) : '');
+    const tgEl = el.querySelector('.tx'); if (tgEl.textContent !== tg) tgEl.textContent = tg;
     el.querySelector('.lb i').style.width = (100 * v.life / v.max) + '%';
   }
   ov.querySelectorAll('.vm').forEach(el => { if (!live.has(el.id)) el.remove(); });
+  layoutTags(ov);
   if (endT < 0) document.title = fT(S.M) + ' · MMX_2';
 }
+
+/* étiquettes de filons : on les étage pour qu'elles ne se chevauchent jamais */
+function layoutTags(ov) {
+  const VW = ov.clientWidth, VH = ov.clientHeight; if (!VW) return;
+  const items = [...ov.querySelectorAll('.vm')].map(el => { const tg = el.querySelector('.tag'); return { el, cx: parseFloat(el.style.left) / 100 * VW, top: parseFloat(el.style.top) / 100 * VH, w: tg.offsetWidth, h: tg.offsetHeight }; }).sort((a, b) => a.cx - b.cx);
+  const rows = [];
+  for (const it of items) {
+    const rh = it.h + 4, maxR = Math.max(1, Math.floor((VH - it.top - 14 - it.h) / rh) + 1);
+    const l0 = Math.min(Math.max(it.cx - it.w / 2, 4), VW - 4 - it.w);
+    let best = null;
+    for (let r = 0; r < maxR; r++) {
+      const l = Math.max(l0, (rows[r] ?? -1e9) + 6), sh = l - l0;
+      if (l + it.w > VW - 4) continue;
+      if (sh <= 60) { best = { r, l }; break; }
+      if (!best || sh < best.l - l0) best = { r, l };
+    }
+    if (!best) best = { r: 0, l: l0 };
+    rows[best.r] = best.l + it.w;
+    it.el.style.setProperty('--row', best.r); it.el.style.setProperty('--rh', rh + 'px');
+    it.el.style.setProperty('--dx', (best.l + it.w / 2 - it.cx) + 'px'); it.el.style.zIndex = 10 - best.r;
+  }
+}
+
+/* ---------- pause ---------- */
+function setPause(on) {
+  if (!S || (S.end && on)) return;
+  S.paused = on; clearInterval(holdIv); holdIv = null;
+  $('pauseOv').hidden = !on; $('bPause').setAttribute('aria-pressed', on); $('bPause').textContent = on ? 'Reprendre' : 'Pause';
+  if (on) save();
+}
+$('bPause').onclick = () => setPause(!(S && S.paused));
+$('bPlay').onclick = () => setPause(false);
+$('pauseOv').addEventListener('pointerdown', e => e.stopPropagation());
 
 /* ---------- boucle ---------- */
 let last = performance.now(), acc = 0, uiAcc = 0, saveAcc = 0, T0 = 0;
 function loop(now) {
-  const dt = Math.min(.1, (now - last) / 1000); last = now; T0 += dt;
+  const dt = Math.min(.1, (now - last) / 1000); last = now; if (!(S && S.paused)) T0 += dt;
   if (S) {
+    if (S.paused) { uiAcc += dt; if (uiAcc > .25) { uiAcc = 0; updateHUD(); renderTab(); } draw(T0, 0); requestAnimationFrame(loop); return; }
     acc += dt; while (acc >= .1) { acc -= .1; C.tick(S, .1); } if (S.ev.length) handleEvents(false);
     uiAcc += dt; if (uiAcc > .25) { uiAcc = 0; updateHUD(); renderTab(); }
     saveAcc += dt; if (saveAcc > 10) { saveAcc = 0; save(); }
@@ -948,8 +991,9 @@ function begin(s, fresh) {
   if (fresh) { log('<b>' + esc(C.CHARS[S.char].name) + ' :</b> ' + esc(JOUR[S.char][0]), 'j'); toast('Chapitre 0 · Atterrissage', P.pink); sfx.chap(); }
   else if (s.savedAt) {
     const gap = Math.min(7200, (Date.now() - s.savedAt) / 1000);
-    if (gap > 30) { const m0 = S.M, n = Math.min(720, Math.ceil(gap / 10)); for (let i = 0; i < n && !S.end; i++) C.tick(S, gap / n); handleEvents(true); toast('Pendant votre absence (' + fShort(gap) + ') : +' + fT(S.M - m0) + ' extraites', P.gold); }
+    if (gap > 30 && !S.paused) { const m0 = S.M, n = Math.min(720, Math.ceil(gap / 10)); for (let i = 0; i < n && !S.end; i++) C.tick(S, gap / n); handleEvents(true); toast('Pendant votre absence (' + fShort(gap) + ') : +' + fT(S.M - m0) + ' extraites', P.gold); }
   }
+  setPause(!!S.paused);
   tab = 'mach'; document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x.dataset.tab === 'mach'));
   renderTab(true); updateHUD(); save();
 }
@@ -962,7 +1006,7 @@ $('dlg').addEventListener('click', e => {
   else if (a === 'save') { save(); toast('Partie sauvegardée', P.good || P.gold); }
 });
 $('bMenu').onclick = () => dialog(`<h2>Menu</h2><p class="small">La partie se sauvegarde toute seule dans ce navigateur, toutes les 10 secondes. Hors ligne, les machines continuent de creuser (jusqu’à 2 h).</p>
-<p class="small">Astuce : maintenez le doigt ou la souris sur le sol pour creuser en continu. La touche S lance un scan MIRS_2.</p>
+<p class="small">Astuce : maintenez le doigt ou la souris sur le sol pour creuser en continu. La touche S lance un scan MIRS_2, la touche P met le jeu en pause.</p>
 <p class="small">MMX (Martian Moons eXploration) est une vraie mission de la JAXA vers Phobos, avec l’instrument MIRS fourni par la France. MMX_2 et son objectif sont imaginaires.</p>
 <div class="row2"><button class="btn" data-d="save">Sauvegarder</button><button class="btn" data-d="confirmNew">Nouvelle partie</button><button class="btn pri" data-d="close">Reprendre</button></div>`);
 $('bSnd').onclick = e => { AU.on = !AU.on; e.currentTarget.setAttribute('aria-pressed', AU.on); savePrefs(); if (AU.on) { au(); sfx.buy(); } };
