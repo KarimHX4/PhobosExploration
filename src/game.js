@@ -596,11 +596,12 @@ const TABS = {
         `<div class="rc"><h3>${nm}</h3><div class="sp">${me.branch === br ? 'Spécialité de ' + esc(me.name) + ' : −40 %' : ''}</div>` + C.RES.filter(r => r.br === br).map(r => {
           const st = S.res[r.id] ? 'done' : C.resOpen(S, r) ? '' : 'lock';
           const rq = Object.entries(r.req || {}).map(([k, n]) => `<span class="rq" data-rq="${r.id}:${k}:${n}">${mimg(k)}${n} ${esc(MINC[k].name.toLowerCase())}</span>`).join('');
-          return `<button class="node ${st}" data-res="${r.id}" ${st ? 'tabindex="-1"' : ''}><b>${esc(r.name)}</b><span>${esc(r.desc)}</span>${st === 'done' ? '' : `<div class="cs"><u>${fN(C.resCost(S, r))} données</u>${rq}</div>`}</button>`;
+          return `<button class="node ${st}" data-res="${r.id}" ${st ? 'tabindex="-1"' : ''}><b>${esc(r.name)}</b><span>${esc(r.desc)}</span>${st === 'done' ? '' : `<div class="cs"><u data-dc="${r.id}">${fN(C.resCost(S, r))} données</u>${rq}</div>`}</button>`;
         }).join('') + `</div>`).join('') + `</div>`;
     },
     update(el) {
-      el.querySelectorAll('[data-res]').forEach(b => { const r = C.RES.find(x => x.id === b.dataset.res); if (!S.res[r.id] && C.resOpen(S, r)) b.classList.toggle('ok', C.resCan(S, r)); });
+      el.querySelectorAll('[data-res]').forEach(b => { const r = C.RES.find(x => x.id === b.dataset.res); if (!S.res[r.id] && C.resOpen(S, r)) { const can = C.resCan(S, r); b.classList.toggle('ok', can); b.classList.toggle('poor', !can); } });
+      el.querySelectorAll('[data-dc]').forEach(u => { const r = C.RES.find(x => x.id === u.dataset.dc); u.classList.toggle('no', S.D < C.resCost(S, r)); });
       el.querySelectorAll('[data-rq]').forEach(s => { const [, k, n] = s.dataset.rq.split(':'); s.classList.toggle('no', S.min[k] < +n); });
     },
   },
