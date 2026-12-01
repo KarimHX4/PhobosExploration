@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MMX_2 · Phobos</title>
+<title>MMX · Phobos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -178,7 +178,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 <body>
 <div id="app">
   <header class="top">
-    <div class="brand"><canvas id="logo" width="16" height="16"></canvas><div><b>MMX_2</b><span>Mission Phobos</span></div></div>
+    <div class="brand"><canvas id="logo" width="16" height="16"></canvas><div><b>MMX</b><span>Mission Phobos</span></div></div>
     <div class="stats">
       <div class="st"><span class="k">Régolithe en stock</span><b id="sR">0 t</b><small id="sP">0 t/s</small></div>
       <div class="st"><span class="k">Données</span><b id="sD">0</b><small id="sDr">0 /s</small></div>
@@ -202,7 +202,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
         <div class="pause" id="pauseOv" hidden><b>Pause</b><span>La mission attend votre retour. Rien ne bouge, même hors ligne.</span><button class="btn pri" id="bPlay">Reprendre</button></div>
       </div>
       <div class="ctrl">
-        <button class="scan" id="bScan"><span class="fill" id="scanFill"></span><span class="lbl"><span id="scanLbl">Scanner avec MIRS_2</span><small id="scanSub">Spectromètre infrarouge</small></span></button>
+        <button class="scan" id="bScan"><span class="fill" id="scanFill"></span><span class="lbl"><span id="scanLbl">Scanner avec MIRS</span><small id="scanSub">Spectromètre infrarouge</small></span></button>
         <div class="prog"><div class="bar" id="pbar"><i id="progFill"></i></div><div class="pl"><span>Extrait : <b id="progM">0 t</b></span><span>Phobos : <b>10,6 Tt</b></span></div></div>
       </div>
     </section>
@@ -211,7 +211,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
         <button role="tab" data-tab="mach" aria-selected="true">Machines<span class="dot"></span></button>
         <button role="tab" data-tab="upg" aria-selected="false">Améliorations<span class="dot"></span></button>
         <button role="tab" data-tab="res" aria-selected="false">Recherche<span class="dot"></span></button>
-        <button role="tab" data-tab="mirs" aria-selected="false">MIRS_2<span class="dot"></span></button>
+        <button role="tab" data-tab="mirs" aria-selected="false">MIRS<span class="dot"></span></button>
         <button role="tab" data-tab="log" aria-selected="false">Journal<span class="dot"></span></button>
       </nav>
       <div id="tabBody"></div>
@@ -220,8 +220,8 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 </div>
 
 <div class="modal" id="start"><div class="card">
-  <h1>MMX_2 · Mission Phobos</h1>
-  <p class="lead">Vingt ans après MMX, une nouvelle équipe se pose sur Phobos avec un objectif fou : extraire toute la lune, tonne après tonne, et la renvoyer vers la Terre. Choisissez qui débarque.</p>
+  <h1>MMX · Mission Phobos</h1>
+  <p class="lead">L’équipe de la mission MMX se pose sur Phobos avec un objectif fou : extraire toute la lune, tonne après tonne, et la renvoyer vers la Terre. Choisissez qui débarque.</p>
   <div id="resume"></div>
   <div class="chars" id="chars"></div>
 </div></div>

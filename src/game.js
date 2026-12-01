@@ -94,10 +94,10 @@ const JOUR = {
     'Le camp de base est cosy. J’ai baptisé la première foreuse « Germaine ».', 'Briefing du matin : café, données, fous rires. L’équipe tourne comme une horloge.',
     'Cent millions de tonnes. Il va me falloir un plus grand tableau pour les graphiques.', 'Phobos perd du poids plus vite que moi après les fêtes.',
     'Le cœur de Phobos ! J’ai les larmes aux yeux. Ou alors c’est la poussière.', 'Phobos est sur Terre. On rentre ? J’ai préparé un petit discours de trois heures.'],
-  karim: ['Atterrissage nominal. MIRS_2 a survécu au voyage, mon nœud papillon aussi.', '100 tonnes. Les spectres sont propres, la bande à 2,7 µm promet.',
+  karim: ['Atterrissage nominal. MIRS a survécu au voyage, mon nœud papillon aussi.', '100 tonnes. Les spectres sont propres, la bande à 2,7 µm promet.',
     'Camp de base installé. J’ai aligné les panneaux solaires au dixième de degré près.', 'Exploitation lancée. Chaque scan affine ma carte infrarouge de la surface.',
     'Cent millions de tonnes. Le détecteur refroidi ronronne, le rapport signal sur bruit est superbe.', 'La courbure de l’horizon augmente. Je recalcule la mise au point à chaque lever de Mars.',
-    'Le cœur de Phobos renvoie l’infrarouge comme aucun échantillon connu. Fascinant.', 'Mission terminée. Plus rien dans le champ de MIRS_2, à part Mars.'],
+    'Le cœur de Phobos renvoie l’infrarouge comme aucun échantillon connu. Fascinant.', 'Mission terminée. Plus rien dans le champ de MIRS, à part Mars.'],
 };
 function log(txt, kind = 'e') { S.log = S.log || []; S.log.unshift({ t: S.t, txt, kind }); if (S.log.length > 120) S.log.length = 120; markTab('log'); }
 function toast(txt, col) {
@@ -292,8 +292,8 @@ function handleEvents(quiet) {
   for (const e of S.ev) {
     if (e.type === 'scan') {
       if (!quiet) { scanFx = { t: 0, rg: C.scanRange(S) }; sfx.scan(); }
-      if (e.found.length) { sel = e.found[0].id; if (!quiet) { const rv = C.M(S).reveal; toast('MIRS_2 : ' + e.found.length + ' signature' + (e.found.length > 1 ? 's' : '') + ' détectée' + (e.found.length > 1 ? 's' : '') + ' (' + e.found.map(v => MINC[v.min].name.toLowerCase()).join(', ') + ')', P.bl2); setTimeout(sfx.bell, 900); } markTab('mirs'); }
-      else if (!quiet && !C.M(S).auto) toast(C.activeVeins(S) >= C.veinCap(S) ? 'MIRS_2 : tous les filons exploitables sont déjà ouverts' : 'MIRS_2 : rien de neuf dans le champ, réessayez plus tard', P.l4);
+      if (e.found.length) { sel = e.found[0].id; if (!quiet) { const rv = C.M(S).reveal; toast('MIRS : ' + e.found.length + ' signature' + (e.found.length > 1 ? 's' : '') + ' détectée' + (e.found.length > 1 ? 's' : '') + ' (' + e.found.map(v => MINC[v.min].name.toLowerCase()).join(', ') + ')', P.bl2); setTimeout(sfx.bell, 900); } markTab('mirs'); }
+      else if (!quiet && !C.M(S).auto) toast(C.activeVeins(S) >= C.veinCap(S) ? 'MIRS : tous les filons exploitables sont déjà ouverts' : 'MIRS : rien de neuf dans le champ, réessayez plus tard', P.l4);
     } else if (e.type === 'done') { log('Filon de ' + MINC[e.v.min].name.toLowerCase() + ' épuisé : +' + e.n + ' échantillon' + (e.n > 1 ? 's' : '') + ', +' + fN(e.d) + ' données.'); if (sel === e.v.id) sel = null; markTab('res'); }
     else if (e.type === 'buy') { if (!quiet) sfx.buy(); if (S.own[e.i] === e.q) { log('Nouvelle machine sur le terrain : ' + C.MACH[e.i].name + '.'); if (!quiet) toast('Nouvelle machine : ' + C.MACH[e.i].name, P.gold); } }
     else if (e.type === 'upg') { if (!quiet) sfx.buy(); }
@@ -371,7 +371,7 @@ const TABS = {
       const m = C.M(S), act = S.veins.filter(v => v.found);
       const s = act.find(v => v.id === sel) || act[0];
       let h = `<div class="mi"><div class="chip">Recharge<b>${nf(C.scanMax(S), 0)} s</b></div><div class="chip">Portée<b>${nf(C.scanRange(S) * 100, 0)} %</b></div><div class="chip">Filons ouverts<b data-u="vc"></b></div><div class="chip">Richesse exacte<b>${m.reveal ? 'oui' : 'non'}</b></div><div class="chip">Balayage auto<b>${m.auto ? 'oui' : 'non'}</b></div></div>`;
-      h += `<div class="spec">${specSVG(s, m)}<p>${s ? specText(s, m) : 'Lancez un scan : MIRS_2 compare la lumière infrarouge renvoyée par le sol au spectre moyen de Phobos (en pointillés). Chaque minéral creuse ses propres bandes d’absorption.'}</p></div>`;
+      h += `<div class="spec">${specSVG(s, m)}<p>${s ? specText(s, m) : 'Lancez un scan : MIRS compare la lumière infrarouge renvoyée par le sol au spectre moyen de Phobos (en pointillés). Chaque minéral creuse ses propres bandes d’absorption.'}</p></div>`;
       h += `<div class="sec">Filons en exploitation</div>`;
       h += act.length ? act.map(v => `<button class="vl ${s && v.id === s.id ? 'sel' : ''}" data-vein="${v.id}"><i style="background:${MINC[v.min].col}"></i><div><b class="px">${esc(MINC[v.min].name)}</b> <small>${m.reveal ? 'richesse ×' + nf(C.richOf(v, m), 1) : richWord(C.richOf(v, m))}</small><div class="lb"><u data-u="vl${v.id}" style="background:${MINC[v.min].col}"></u></div></div><small data-u="vt${v.id}"></small></button>`).join('')
         : `<p class="empty">Aucun filon ouvert. Scannez le sol, ou creusez au hasard : on tombe parfois dessus.</p>`;
@@ -411,7 +411,7 @@ function specSVG(v, m) {
   }
   let ax = ''; for (const l of [1, 1.5, 2, 2.5, 3, 3.5]) ax += `<line x1="${fx(l)}" x2="${fx(l)}" y1="${Y1}" y2="${Y1 + 4}" stroke="#8a7fb0"/><text x="${fx(l)}" y="${Y1 + 17}" fill="#b7abd6" font-size="12" text-anchor="middle">${String(l).replace('.', ',')}</text>`;
   let bl = ''; if (v) for (const [c, t] of BLBL[v.min]) bl += `<line x1="${fx(c)}" x2="${fx(c)}" y1="${Y0}" y2="${Y1}" stroke="${MINC[v.min].col}" stroke-dasharray="2 3" opacity=".7"/><text x="${Math.min(fx(c) + 4, X1 - 70)}" y="${Y0 + 10}" fill="${MINC[v.min].col}" font-size="12">${t}</text>`;
-  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Spectre infrarouge mesuré par MIRS_2"><line x1="${X0}" x2="${X1}" y1="${Y1}" y2="${Y1}" stroke="#463d70"/><line x1="${X0}" x2="${X0}" y1="${Y0}" y2="${Y1}" stroke="#463d70"/>${ax}<text x="${X1}" y="${h - 1}" fill="#8a7fb0" font-size="12" text-anchor="end">longueur d’onde (µm)</text><text x="6" y="${Y0 + 4}" fill="#8a7fb0" font-size="12">réfl.</text>${bl}<path d="${pa}" fill="none" stroke="#8a7fb0" stroke-width="1.5" stroke-dasharray="4 4"/>${v ? `<path d="${pb}" fill="none" stroke="${MINC[v.min].col}" stroke-width="2.5" stroke-linejoin="round"/>` : ''}</svg>`;
+  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Spectre infrarouge mesuré par MIRS"><line x1="${X0}" x2="${X1}" y1="${Y1}" y2="${Y1}" stroke="#463d70"/><line x1="${X0}" x2="${X0}" y1="${Y0}" y2="${Y1}" stroke="#463d70"/>${ax}<text x="${X1}" y="${h - 1}" fill="#8a7fb0" font-size="12" text-anchor="end">longueur d’onde (µm)</text><text x="6" y="${Y0 + 4}" fill="#8a7fb0" font-size="12">réfl.</text>${bl}<path d="${pa}" fill="none" stroke="#8a7fb0" stroke-width="1.5" stroke-dasharray="4 4"/>${v ? `<path d="${pb}" fill="none" stroke="${MINC[v.min].col}" stroke-width="2.5" stroke-linejoin="round"/>` : ''}</svg>`;
 }
 function specText(v, m) {
   const x = MINC[v.min];
@@ -450,7 +450,7 @@ function updateHUD() {
   const b = $('bScan'), mx = C.scanMax(S), cd = S.scanCD;
   b.classList.toggle('wait', cd > 0); b.classList.toggle('auto', m.auto);
   $('scanFill').style.transform = `scaleX(${cd > 0 ? 1 - cd / mx : 1})`;
-  $('scanLbl').textContent = cd > 0 ? 'MIRS_2 en recharge · ' + Math.ceil(cd) + ' s' : 'Scanner avec MIRS_2';
+  $('scanLbl').textContent = cd > 0 ? 'MIRS en recharge · ' + Math.ceil(cd) + ' s' : 'Scanner avec MIRS';
   $('scanSub').textContent = m.auto ? 'Balayage automatique activé' : 'Filons ouverts : ' + C.activeVeins(S) + ' / ' + C.veinCap(S) + ' · touche S';
   // marqueurs de filons
   const ov = $('ov'), live = new Set();
@@ -465,7 +465,7 @@ function updateHUD() {
   }
   ov.querySelectorAll('.vm').forEach(el => { if (!live.has(el.id)) el.remove(); });
   layoutTags(ov);
-  if (endT < 0) document.title = fT(S.M) + ' · MMX_2';
+  if (endT < 0) document.title = fT(S.M) + ' · MMX';
 }
 
 /* étiquettes de filons : on les étage pour qu'elles ne se chevauchent jamais */
@@ -559,8 +559,8 @@ $('dlg').addEventListener('click', e => {
   else if (a === 'save') { save(); toast('Partie sauvegardée', P.good || P.gold); }
 });
 $('bMenu').onclick = () => dialog(`<h2>Menu</h2><p class="small">La partie se sauvegarde toute seule dans ce navigateur, toutes les 10 secondes. Hors ligne, les machines continuent de creuser (jusqu’à 2 h).</p>
-<p class="small">Astuce : maintenez le doigt ou la souris sur le sol pour creuser en continu. La touche S lance un scan MIRS_2, la touche P met le jeu en pause.</p>
-<p class="small">MMX (Martian Moons eXploration) est une vraie mission de la JAXA vers Phobos, avec l’instrument MIRS fourni par la France. MMX_2 et son objectif sont imaginaires.</p>
+<p class="small">Astuce : maintenez le doigt ou la souris sur le sol pour creuser en continu. La touche S lance un scan MIRS, la touche P met le jeu en pause.</p>
+<p class="small">MMX (Martian Moons eXploration) est une vraie mission de la JAXA vers Phobos, avec l’instrument MIRS fourni par la France. Miner toute la lune, en revanche, est pure fiction.</p>
 <div class="row2"><button class="btn" data-d="save">Sauvegarder</button><button class="btn" data-d="confirmNew">Nouvelle partie</button><button class="btn pri" data-d="close">Reprendre</button></div>`);
 $('bSnd').onclick = e => { AU.on = !AU.on; e.currentTarget.setAttribute('aria-pressed', AU.on); savePrefs(); if (AU.on) { au(); sfx.buy(); } };
 $('bMus').onclick = e => { AU.mus = !AU.mus; e.currentTarget.setAttribute('aria-pressed', AU.mus); savePrefs(); music(AU.mus); };
@@ -568,7 +568,7 @@ $('bSnd').setAttribute('aria-pressed', AU.on); $('bMus').setAttribute('aria-pres
 function showEnd() {
   const tot = Object.values(S.minTot).reduce((a, b) => a + b, 0);
   dialog(`<h2>Phobos a été entièrement ramené sur Terre</h2><p class="small">${esc(JOUR[S.char][7])} — ${esc(C.CHARS[S.char].name)}</p>
-  <div class="sg"><div><b>${fTime(S.t)}</b>durée de la mission</div><div><b>10,6 Tt</b>extraites et expédiées</div><div><b>${nf(S.clicks, 0)}</b>coups de pioche</div><div><b>${nf(S.scans, 0)}</b>scans MIRS_2</div><div><b>${nf(S.veinsDone, 0)}</b>filons épuisés</div><div><b>${nf(tot, 0)}</b>échantillons</div><div><b>${Object.keys(S.res).length} / ${C.RES.length}</b>recherches</div><div><b>${C.achCount(S)} / ${C.ACH.length}</b>succès</div></div>
+  <div class="sg"><div><b>${fTime(S.t)}</b>durée de la mission</div><div><b>10,6 Tt</b>extraites et expédiées</div><div><b>${nf(S.clicks, 0)}</b>coups de pioche</div><div><b>${nf(S.scans, 0)}</b>scans MIRS</div><div><b>${nf(S.veinsDone, 0)}</b>filons épuisés</div><div><b>${nf(tot, 0)}</b>échantillons</div><div><b>${Object.keys(S.res).length} / ${C.RES.length}</b>recherches</div><div><b>${C.achCount(S)} / ${C.ACH.length}</b>succès</div></div>
   <div class="row2"><button class="btn pri" data-d="new">Nouvelle mission</button><button class="btn" data-d="close">Contempler Mars</button></div>`);
 }
 // repères de chapitres sur la barre

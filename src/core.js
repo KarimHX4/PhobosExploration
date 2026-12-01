@@ -1,4 +1,4 @@
-/* MMX_2 · Phobos — moteur de jeu (sans DOM) */
+/* MMX · Phobos — moteur de jeu (sans DOM) */
 const Core = (() => {
   const PHOBOS = 1.06e13;
   const BAL = { cost: 1.15, scanCD: 40, scanRange: 0.4, veinLife: 90, hidden: 4, dBase: 0.03, dK: 0.15, dExp: 0.35, veinK: 0.05, prodScale: 0.6, resScale: 1 };
@@ -11,8 +11,8 @@ const Core = (() => {
       pitch: 'Grand, chauve et extraverti : il fait tourner l’équipe et la science à plein régime.',
       perks: ['Données ×1,25', 'Machines +5 %', 'Filons exploités 25 % plus longtemps', 'Recherche Équipage −40 %'] },
     karim: { id: 'karim', name: 'Karim', role: 'Ingénieur optique', branch: 'opt',
-      pitch: 'Méticuleux, nœud papillon toujours droit : il a calibré MIRS_2 lui-même.',
-      perks: ['Recharge de MIRS_2 −30 %', 'Portée du scan +40 %', 'Améliorations −20 %', 'Recherche Optique −40 %'] },
+      pitch: 'Méticuleux, nœud papillon toujours droit : il a calibré MIRS lui-même.',
+      perks: ['Recharge de MIRS −30 %', 'Portée du scan +40 %', 'Améliorations −20 %', 'Recherche Optique −40 %'] },
   };
 
   const MACH = [
@@ -36,7 +36,7 @@ const Core = (() => {
     { id: 'mar', name: 'Fragment martien', band: '1 et 2 µm, basalte', w: 4, col: '#f2a593' },
   ];
 
-  const LV = ['Réglage fin', 'Pièces renforcées', 'Maintenance prédictive', 'Prototype MMX_3'];
+  const LV = ['Réglage fin', 'Pièces renforcées', 'Maintenance prédictive', 'Prototype nouvelle génération'];
   const TH = [10, 25, 50, 100];
   const UPG = [
     { id: 't1', name: 'Pioche en titane', desc: 'Coups de pioche ×2', cost: 40, eff: { click: 2 }, vis: s => true },
@@ -71,10 +71,10 @@ const Core = (() => {
     { id: 'c6', br: 'crew', name: 'Labo embarqué', desc: 'Machines ×1,3 ; données ×2', cost: 3e4, pre: 'c5', eff: { d: 2, all: 1.3 } },
     { id: 'c7', br: 'crew', name: 'Équipe soudée', desc: 'Toutes les machines ×2', cost: 1.5e5, pre: 'c6', req: { car: 10 }, eff: { all: 2 } },
     { id: 'c8', br: 'crew', name: 'Le monde vous regarde', desc: 'Toutes les machines ×3', cost: 1.5e6, pre: 'c7', req: { mar: 4 }, eff: { all: 3 } },
-    { id: 'o1', br: 'opt', name: 'MIRS_2 calibré', desc: 'Recharge du scan −30 %', cost: 20, eff: { cd: 0.7 } },
+    { id: 'o1', br: 'opt', name: 'MIRS calibré', desc: 'Recharge du scan −30 %', cost: 20, eff: { cd: 0.7 } },
     { id: 'o2', br: 'opt', name: 'Réseau de diffraction', desc: 'Le scan mesure la richesse exacte ; filons +25 %', cost: 80, pre: 'o1', eff: { reveal: true, rich: 0.25 } },
     { id: 'o3', br: 'opt', name: 'Détecteur refroidi', desc: 'Portée du scan ×2', cost: 350, pre: 'o2', eff: { range: 2 } },
-    { id: 'o4', br: 'opt', name: 'Balayage automatique', desc: 'MIRS_2 scanne tout seul', cost: 1500, pre: 'o3', eff: { auto: true } },
+    { id: 'o4', br: 'opt', name: 'Balayage automatique', desc: 'MIRS scanne tout seul', cost: 1500, pre: 'o3', eff: { auto: true } },
     { id: 'o5', br: 'opt', name: 'Optique des drones', desc: 'Rovers et drones ×3', cost: 6000, pre: 'o4', eff: { machSet: [[1, 3], 3] } },
     { id: 'o6', br: 'opt', name: 'Fente hyperspectrale', desc: 'Machines ×1,3 ; un filon actif de plus ; portée ×1,5', cost: 2.5e4, pre: 'o5', req: { oli: 10 }, eff: { extra: 2, range: 1.5, all: 1.3 } },
     { id: 'o7', br: 'opt', name: 'Interférométrie', desc: 'Toutes les machines ×2', cost: 1.2e5, pre: 'o6', req: { pyr: 12 }, eff: { all: 2 } },
@@ -92,7 +92,7 @@ const Core = (() => {
     ['a3', 'Colline', 'Extraire 100 000 t', s => s.M >= 1e5], ['a4', 'Montagne', 'Extraire 10 Mt', s => s.M >= 1e7],
     ['a5', 'Massif', 'Extraire 1 Md t', s => s.M >= 1e9], ['a6', 'Continent', 'Extraire 100 Md t', s => s.M >= 1e11],
     ['a7', 'Ampoules', '100 coups de pioche', s => s.clicks >= 100], ['a8', 'Bras de fer', '1 000 coups de pioche', s => s.clicks >= 1000],
-    ['a9', 'Œil infrarouge', '10 scans MIRS_2', s => s.scans >= 10], ['a10', 'Spectroscopiste', '50 scans MIRS_2', s => s.scans >= 50],
+    ['a9', 'Œil infrarouge', '10 scans MIRS', s => s.scans >= 10], ['a10', 'Spectroscopiste', '50 scans MIRS', s => s.scans >= 50],
     ['a11', 'Filon épuisé', 'Épuiser 10 filons', s => s.veinsDone >= 10], ['a12', 'Prospecteur', 'Épuiser 50 filons', s => s.veinsDone >= 50],
     ['a13', 'Nuée', 'Premier essaim de drones', s => s.own[3] >= 1], ['a14', 'Lancement', 'Première catapulte', s => s.own[7] >= 1],
     ['a15', 'Plasma', 'Premier désagrégateur', s => s.own[9] >= 1], ['a16', 'Parc', '100 machines', s => s.own.reduce((a, b) => a + b, 0) >= 100],
