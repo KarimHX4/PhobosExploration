@@ -1,7 +1,7 @@
 /* MMX · Phobos — moteur de jeu (sans DOM) */
 const Core = (() => {
   const PHOBOS = 1.06e13;
-  const BAL = { cost: 1.15, scanCD: 40, scanRange: 0.4, veinLife: 90, hidden: 4, dBase: 0.03, dK: 0.15, dExp: 0.35, veinK: 0.05, veinSamples: 1.5, clickSample: 0.008, prodScale: 0.6, resScale: 1 };
+  const BAL = { cost: 1.15, scanCD: 40, scanRange: 0.4, veinLife: 90, hidden: 4, dBase: 0.03, dK: 0.15, dExp: 0.35, veinK: 0.05, veinSamples: 1.5, clickSample: 0.02, prodScale: 0.6, resScale: 1 };
 
   const CHARS = {
     cassandre: { id: 'cassandre', name: 'Cassandre', role: 'Géologue', branch: 'geo',
