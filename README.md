@@ -11,6 +11,7 @@ Jeu incrémental 2D, chill, en pixel art pastel : débarquez sur Phobos avec la 
 - Achetez 10 machines, de la foreuse portative au désagrégateur à plasma, et leurs améliorations.
 - Utilisez **MIRS**, le spectromètre infrarouge, pour repérer les filons : ils accélèrent toutes les machines et livrent des échantillons (olivine, pyroxène, phyllosilicates, matière organique, basalte martien), avec leurs vraies bandes d'absorption dans la gamme de MIRS (0,9–3,6 µm).
 - Recherche en trois branches (Géologie, Équipage, Optique), payée en données et en échantillons.
+- Une petite histoire en 7 chapitres, avec intro et fin animées : le décor du camp évolue, et **Technochat**, le sacré de Birmanie clandestin de la mission, sert de fil rouge (il renifle les filons cachés et ronronne quand on le caresse).
 - Sauvegarde automatique dans le navigateur, progression hors ligne jusqu'à 2 h.
 
 ## Structure

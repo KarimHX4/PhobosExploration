@@ -100,6 +100,7 @@ const Core = (() => {
     ['a18', 'Souvenir de Mars', 'Trouver du basalte martien', s => s.minTot.mar >= 1],
     ['a19', 'Collection', 'Trouver les 5 minéraux', s => MIN.every(m => s.minTot[m.id] >= 1)],
     ['a20', 'Curieux', '12 recherches', s => Object.keys(s.res).length >= 12], ['a21', 'Encyclopédiste', '24 recherches', s => Object.keys(s.res).length >= 24],
+    ['a22', 'Ami des chats', 'Caresser Technochat 10 fois', s => (s.pets || 0) >= 10],
   ].map(([id, name, desc, f]) => ({ id, name, desc, f }));
 
   function rnd(s) { let t = (s.seed = (s.seed + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -135,7 +136,8 @@ const Core = (() => {
   function achCount(s) { return Object.keys(s.ach).length; }
   function machRate(s, m, i) { return MACH[i].prod * m.mach[i] * m.all * (1 + m.achPct * achCount(s)); }
   function baseProd(s, m) { let p = 0; for (let i = 0; i < MACH.length; i++) p += s.own[i] * machRate(s, m, i); return p; }
-  function prod(s, m) { m = m || M(s); return baseProd(s, m) * veinMult(s, m); }
+  function prod(s, m) { m = m || M(s); return baseProd(s, m) * veinMult(s, m) * (s.purr > 0 ? 1.15 : 1); }
+  function pet(s) { s.pets = (s.pets || 0) + 1; if ((s.purrCD || 0) > 0 || s.end) return false; s.purr = 25; s.purrCD = 60; return true; }
   function dRate(s, m) { m = m || M(s); return (BAL.dBase + BAL.dK * Math.pow(prod(s, m), BAL.dExp)) * m.d; }
   function clickBase(s, m) { m = m || M(s); return m.click + m.clickPct * prod(s, m); }
 
@@ -191,6 +193,7 @@ const Core = (() => {
     if (s.end) return;
     const m = M(s); s.t += dt;
     const p = prod(s, m), g = p * dt; s.R += g; s.M += g; s.D += dRate(s, m) * dt;
+    if (s.purr > 0) s.purr = Math.max(0, s.purr - dt); if (s.purrCD > 0) s.purrCD = Math.max(0, s.purrCD - dt);
     if (s.scanCD > 0) s.scanCD = Math.max(0, s.scanCD - dt);
     if (m.auto && s.scanCD <= 0) scan(s);
     for (let k = s.veins.length - 1; k >= 0; k--) {
@@ -211,6 +214,6 @@ const Core = (() => {
   }
 
   return { PHOBOS, BAL, CHARS, MACH, MIN, UPG, RES, BR, CHAP, ACH, newState, mods, M, prod, baseProd, dRate, clickBase, machRate, veinMult, richOf,
-    click, scan, scanRange, scanMax, tick, cost, costN, maxBuy, machVisible, buyMach, upgCost, upgAvail, buyUpg, resCost, resOpen, resCan, buyRes, achCount, rnd, activeVeins, veinCap };
+    click, scan, scanRange, scanMax, tick, cost, costN, maxBuy, machVisible, buyMach, upgCost, upgAvail, buyUpg, resCost, resOpen, resCan, buyRes, achCount, rnd, activeVeins, veinCap, pet };
 })();
 if (typeof module !== 'undefined') module.exports = Core;

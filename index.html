@@ -181,6 +181,17 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 .pause{position:absolute;inset:0;z-index:20;background:#1f1b36b8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:16px;cursor:default}
 .pause[hidden]{display:none}.pause b{font:600 clamp(26px,5vw,40px)/1 'Pixelify Sans',sans-serif;color:var(--pink)}.pause span{font-size:14px;color:var(--mut);max-width:34ch}
 #bPause[aria-pressed=true]{border-color:var(--coral);color:var(--coral)}
+.lbx{position:absolute;left:0;right:0;height:11%;background:#15122a;transition:transform .8s ease;z-index:12;pointer-events:none}
+.lbx.t{top:0;transform:translateY(-100%)}.lbx.b{bottom:0;transform:translateY(100%)}
+.view.cine .lbx{transform:none}.view.cine .hudtl,.view.cine #toasts,.view.cine .hint{opacity:0}
+.cap{position:absolute;left:50%;bottom:16%;transform:translate(-50%,12px);width:min(92%,560px);background:#1f1b36e6;border:1px solid var(--line);border-radius:10px;padding:10px 14px;z-index:14;opacity:0;transition:opacity .6s,transform .6s;pointer-events:none;cursor:pointer}
+.cap.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.view.cine .cap{bottom:13%;background:#15122ad9;border-color:transparent;text-align:center}
+.cap small{display:block;font:500 13px 'Pixelify Sans',sans-serif;color:var(--gold)}.cap p{margin:2px 0 0;font-size:15px;line-height:1.45;color:var(--ink);text-wrap:balance}
+.skip{position:absolute;right:10px;top:13%;z-index:16;background:#1f1b36cc;border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:38px;font:600 13px Nunito,sans-serif}
+.skip[hidden]{display:none}
+@media(max-width:600px){.cap p{font-size:13px}.cap{padding:7px 10px}}
+.log li.s{color:var(--blue2);font-style:italic}
 @media (prefers-reduced-motion:reduce){.vm .dia,.ft,.toast{animation:none}}
 </style>
 </head>
@@ -207,6 +218,9 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
         <div id="ov"></div>
         <div class="hudtl"><b id="chapName">Atterrissage</b><span id="pct">Phobos extrait : 0 %</span></div>
         <div id="toasts" aria-live="polite"></div>
+        <div class="lbx t"></div><div class="lbx b"></div>
+        <div class="cap" id="cap"><small id="capK"></small><p id="capT"></p></div>
+        <button class="skip" id="skip" hidden>Passer l’intro</button>
         <div id="achPop" aria-live="polite"><img id="achImg" alt=""><div><small>Succès débloqué</small><b id="achN"></b><span id="achD"></span></div></div>
         <div class="hint" id="hint">Touchez le sol pour creuser</div>
         <div class="pause" id="pauseOv" hidden><b>Pause</b><span>La mission attend votre retour. Rien ne bouge, même hors ligne.</span><button class="btn pri" id="bPlay">Reprendre</button></div>
@@ -340,6 +354,7 @@ const Core = (() => {
     ['a18', 'Souvenir de Mars', 'Trouver du basalte martien', s => s.minTot.mar >= 1],
     ['a19', 'Collection', 'Trouver les 5 minéraux', s => MIN.every(m => s.minTot[m.id] >= 1)],
     ['a20', 'Curieux', '12 recherches', s => Object.keys(s.res).length >= 12], ['a21', 'Encyclopédiste', '24 recherches', s => Object.keys(s.res).length >= 24],
+    ['a22', 'Ami des chats', 'Caresser Technochat 10 fois', s => (s.pets || 0) >= 10],
   ].map(([id, name, desc, f]) => ({ id, name, desc, f }));
 
   function rnd(s) { let t = (s.seed = (s.seed + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
@@ -375,7 +390,8 @@ const Core = (() => {
   function achCount(s) { return Object.keys(s.ach).length; }
   function machRate(s, m, i) { return MACH[i].prod * m.mach[i] * m.all * (1 + m.achPct * achCount(s)); }
   function baseProd(s, m) { let p = 0; for (let i = 0; i < MACH.length; i++) p += s.own[i] * machRate(s, m, i); return p; }
-  function prod(s, m) { m = m || M(s); return baseProd(s, m) * veinMult(s, m); }
+  function prod(s, m) { m = m || M(s); return baseProd(s, m) * veinMult(s, m) * (s.purr > 0 ? 1.15 : 1); }
+  function pet(s) { s.pets = (s.pets || 0) + 1; if ((s.purrCD || 0) > 0 || s.end) return false; s.purr = 25; s.purrCD = 60; return true; }
   function dRate(s, m) { m = m || M(s); return (BAL.dBase + BAL.dK * Math.pow(prod(s, m), BAL.dExp)) * m.d; }
   function clickBase(s, m) { m = m || M(s); return m.click + m.clickPct * prod(s, m); }
 
@@ -431,6 +447,7 @@ const Core = (() => {
     if (s.end) return;
     const m = M(s); s.t += dt;
     const p = prod(s, m), g = p * dt; s.R += g; s.M += g; s.D += dRate(s, m) * dt;
+    if (s.purr > 0) s.purr = Math.max(0, s.purr - dt); if (s.purrCD > 0) s.purrCD = Math.max(0, s.purrCD - dt);
     if (s.scanCD > 0) s.scanCD = Math.max(0, s.scanCD - dt);
     if (m.auto && s.scanCD <= 0) scan(s);
     for (let k = s.veins.length - 1; k >= 0; k--) {
@@ -451,7 +468,7 @@ const Core = (() => {
   }
 
   return { PHOBOS, BAL, CHARS, MACH, MIN, UPG, RES, BR, CHAP, ACH, newState, mods, M, prod, baseProd, dRate, clickBase, machRate, veinMult, richOf,
-    click, scan, scanRange, scanMax, tick, cost, costN, maxBuy, machVisible, buyMach, upgCost, upgAvail, buyUpg, resCost, resOpen, resCan, buyRes, achCount, rnd, activeVeins, veinCap };
+    click, scan, scanRange, scanMax, tick, cost, costN, maxBuy, machVisible, buyMach, upgCost, upgAvail, buyUpg, resCost, resOpen, resCan, buyRes, achCount, rnd, activeVeins, veinCap, pet };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
 </script>
@@ -540,6 +557,8 @@ const sfx = {
   bell() { tone(1318.5, .9, 'sine', .06); tone(1975.5, .7, 'sine', .03, .03); },
   res() { [0, 2, 4, 6].forEach((k, i) => tone(PEN[k], .4, 'triangle', .06, i * .08)); },
   ach() { [4, 5, 6].forEach((k, i) => tone(PEN[k], .5, 'sine', .05, i * .1)); },
+  meow() { tone(700, .16, 'triangle', .05, 0, 980); tone(980, .3, 'triangle', .04, .14, 600); },
+  purr() { for (let i = 0; i < 12; i++) setTimeout(() => noise(.08, .06, 130), i * 110); },
   chap() { [261.6, 329.6, 392, 523.3].forEach((f, i) => tone(f, 2.6, 'sine', .045, i * .05)); },
 };
 const CH = [[110, 164.8, 220, 277.2], [98, 146.8, 196, 246.9], [87.3, 130.8, 174.6, 220], [103.8, 155.6, 207.7, 261.6]];
@@ -561,7 +580,7 @@ function music(on) {
 
 /* ---------- état ---------- */
 const KEY = 'mmx2-phobos-v1';
-let S = null, sel = null, tab = 'mach', qty = 1, lastHint = 0, endT = -1;
+let S = null, sel = null, tab = 'mach', qty = 1, lastHint = 0, endT = -1, outBaseY = 100;
 function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 function fetchS(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function save() { if (!S) return; const o = Object.assign({}, S, { ev: [], savedAt: Date.now() }); store(KEY, JSON.stringify(o)); }
@@ -604,7 +623,7 @@ const prog = () => Math.max(0, Math.min(1, Math.log10(Math.max(1, S ? S.M : 1)) 
 const LX = 8; // atterrisseur
 const EX = 46, EY = 28; // la Terre (la Lune 2 px plus loin)
 
-function renderBG(p, drop) {
+function renderBG(p, drop, core) {
   const img = bgx.createImageData(W, H), d = img.data;
   const put = (x, y, h) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const c = rgb(h), i = (y * W + x) * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; };
   const sky = ['#2e2950', '#352f5c', '#40386a', '#57497c', '#7a5f8c'];
@@ -622,7 +641,7 @@ function renderBG(p, drop) {
     const cap = (nx / .32) ** 2 + ((ny + 1.02) / .17) ** 2; put(x, y, cap < 1 && (cap < .7 || th(x, y) < .5) ? (cap < .4 ? P.wh : P.l0) : pick([P.m4, P.m3, P.m2, P.m1], v, x, y));
   }
   const base = 100 + p * 12 + drop, curv = 3 + p * p * 46;
-  const GR = [P.deep, P.tun, P.l6, P.l5, P.l4, P.l3];
+  const GR = core ? [P.deep, P.deep, P.tun, P.l6, P.l5, P.l4] : [P.deep, P.tun, P.l6, P.l5, P.l4, P.l3];
   for (let x = 0; x < W; x++) {
     const h = base + curv * ((x - 128) / 128) ** 2 + Math.sin(x * .13) * 1.2 + Math.sin(x * .041 + 2) * 2; hyA[x] = h; const hh = Math.round(h);
     for (let y = Math.max(0, hh); y < H; y++) { const k = y - hh; if (k === 0) { put(x, y, x > 120 ? P.m1 : P.l3); continue; } put(x, y, pick(GR, 2.2 - k * .045 + (x / W) * 1.6 + Math.sin(x * .7 + y * .9) * .3, x, y)); }
@@ -633,6 +652,7 @@ function renderBG(p, drop) {
     const cxx = Math.round(fx * W), cyy = Math.round(hy(cxx)) - 1;
     for (let y = cyy - ry; y <= cyy + ry; y++) for (let x = cxx - rx; x <= cxx + rx; x++) { const q = ((x - cxx) / rx) ** 2 + ((y - cyy) / ry) ** 2; if (q < 1) put(x, y, x > cxx ? (y < cyy ? P.m1 : P.m2) : P.l6); }
   });
+  if (core) { let s2 = 3; const r2 = () => (s2 = (s2 * 9301 + 49297) % 233280) / 233280; for (let i = 0; i < 70; i++) { const x = (r2() * W) | 0, y = Math.round(hy(x)) + 4 + ((r2() * 30) | 0); put(x, y, [P.bl2, P.pink, P.wh, P.bl][i % 4]); if (i % 3 === 0) put(x + 1, y, P.bl); } }
   const gx = LX + 10, gy = Math.round(hy(gx));
   for (let y = gy - 4; y < H; y++) for (let x = 0; x < 50; x++) { const dd = Math.hypot(x - gx, (y - gy) * 1.4); if (y >= hy(x) + 1 && dd < 22 && th(x, y) < (1 - dd / 22) * .55) put(x, y, P.l2); }
   bgx.putImageData(img, 0, 0);
@@ -675,16 +695,183 @@ const crew = {}, parts = [], caps = [], dents = [], clickFx = [];
 let hover = null;
 let scanFx = null, capT = 6, catT = 0;
 function initCrew() {
-  ['cassandre', 'robin', 'karim'].forEach((id, i) => { crew[id] = { id, x: 34 + i * 16, tx: 34 + i * 16, dig: 0, flip: false, wait: 2 + i * 2, walk: 0 }; });
+  ['cassandre', 'robin', 'karim'].forEach((id, i) => { crew[id] = { id, x: 34 + i * 16, tx: 34 + i * 16, dig: 0, flip: false, wait: 2 + i * 2, walk: 0, out: true }; });
 }
 function launchCap(x, y, rail) { caps.push({ x0: x, y0: y, t: 0, dur: rail ? 2.2 : 4.5, rail }); }
 function puff(x, y, n, rich, col) { for (let i = 0; i < n; i++) parts.push({ x, y, vx: (Math.random() - .5) * 28, vy: -8 - Math.random() * 22, life: 1.8 + Math.random() * 1.4, c: rich && i % 2 ? col : [P.l2, P.l3, P.l4, P.wh][i % 4] }); }
 
+/* ---------- histoire : intro, chapitres, outro ---------- */
+const STORY = [
+  '',
+  'Les premières tonnes de régolithe s’envolent vers la Terre. Technochat, lui, a trouvé son coin : le panneau solaire tiède de l’atterrisseur.',
+  'Un module d’habitation se déploie, un drapeau flotte à côté. Technochat inspecte chaque recoin… puis s’endort sur une caisse de matériel.',
+  'Les machines ronronnent jour et nuit. Technochat aussi. Il a appris à poursuivre les drones, en bonds de plus en plus longs.',
+  'Une guirlande de lampes, une serre, une piste d’atterrissage : Phobos devient un petit village minier. Technochat a même son badge d’accès.',
+  'Phobos maigrit, et sa gravité avec lui. L’horizon se courbe, Deimos passe dans le ciel, et chaque saut de Technochat dure un peu plus longtemps.',
+  'Les foreuses atteignent une roche sombre et très ancienne. Technochat s’arrête devant un galet noir, parfaitement lisse, et refuse de le lâcher.',
+];
+const OUTRO = [
+  [0, 'Les derniers conteneurs filent vers la Terre. Sous les bottes de l’équipage, il ne reste presque plus rien de Phobos.'],
+  [4.3, 'Tout le monde embarque. Technochat se fait attendre… puis bondit à bord, son galet noir entre les dents.'],
+  [8.3, 'L’atterrisseur décolle. Phobos a été ramené sur Terre, et Mars a retrouvé un ciel calme.'],
+];
+function introLines() {
+  const me = C.CHARS[S.char], others = Object.values(C.CHARS).filter(c => c.id !== S.char).map(c => c.name);
+  return [[0, 'Orbite de Mars. La mission MMX descend vers Phobos, une petite lune de 27 km de long.'],
+    [3.6, 'Objectif : ramener toute la lune sur Terre, tonne après tonne.'],
+    [5.4, `À bord : ${me.name}, ${me.role.toLowerCase()}, avec ${others[0]} et ${others[1]}…`],
+    [7.3, '… et un passager clandestin : Technochat, sacré de Birmanie.']];
+}
+let introT = -1, capTimer = 0, capKey = '';
+function caption(k, txt, dur) {
+  if (capKey !== k + txt) { $('capK').textContent = k; $('capT').textContent = txt; capKey = k + txt; }
+  $('cap').classList.add('show'); capTimer = dur || 0;
+}
+function hideCap() { $('cap').classList.remove('show'); capKey = ''; capTimer = 0; }
+$('cap').addEventListener('pointerdown', e => { e.stopPropagation(); if (introT < 0 && endT < 0) hideCap(); });
+$('skip').addEventListener('pointerdown', e => e.stopPropagation());
+$('skip').addEventListener('click', () => endIntro());
+function startIntro() {
+  introT = 0; $('view').classList.add('cine'); $('skip').hidden = false;
+  for (const id in crew) { crew[id].out = false; crew[id].x = crew[id].tx = LX + 10; }
+  cat.vis = false; landed = false;
+}
+function endIntro() {
+  if (introT < 0) return; introT = -1; $('view').classList.remove('cine'); $('skip').hidden = true; hideCap();
+  ['cassandre', 'robin', 'karim'].forEach((id, i) => { const c = crew[id]; c.out = true; if (c.tx === LX + 10) c.tx = 34 + i * 16; });
+  if (!cat.vis) { cat.vis = true; cat.x = cat.tx = LX + 34; cat.y = 0; }
+  S.introDone = true; save(); caption('Chapitre 0 · Atterrissage', 'Touchez le sol pour creuser. MIRS repère les filons les plus riches.', 6);
+}
+let landed = false;
+function updIntro(dt) {
+  introT += dt; const t = introT;
+  const L = introLines(); let cur = L[0]; for (const l of L) if (t >= l[0]) cur = l; caption('MMX · Mission Phobos', cur[1]);
+  if (t >= 3.2 && !landed) { landed = true; puff(LX + 6, hy(LX + 6) - 1, 10); puff(LX + 16, hy(LX + 16) - 1, 10); tone(55, .5, 'sine', .18); noise(.4, .12, 200); }
+  ['cassandre', 'robin', 'karim'].forEach((id, i) => { const c = crew[id]; if (!c.out && t >= 4 + i * .9) { c.out = true; c.x = LX + 10; c.tx = 34 + i * 16; } });
+  if (!cat.vis && t >= 7) { cat.vis = true; cat.x = LX + 12; cat.y = 14; cat.vy = -10; cat.tx = LX + 34; cat.mode = 'walk'; sfx.meow(); }
+  if (t > 10.6) endIntro();
+}
+function landerOff() {
+  if (introT >= 0 && introT < 3.2) return -((1 - introT / 3.2) ** 2) * 140;
+  if (endT > 6.5) return -Math.min(170, ((endT - 6.5) ** 2) * 6);
+  return 0;
+}
+function updOutro(dt) {
+  const t = endT; let cur = OUTRO[0]; for (const l of OUTRO) if (t >= l[0]) cur = l;
+  if (t < 12.5) caption('Fin de mission', cur[1]); else hideCap();
+  $('view').classList.toggle('cine', t < 12.5);
+  for (const id in crew) { const c = crew[id]; if (t > .8 + (id === S.char ? 1.2 : 0)) c.tx = LX + 10; if (c.out && Math.abs(c.x - (LX + 10)) < 1.5 && c.tx === LX + 10) c.out = false; }
+  if (cat.vis) { cat.hold = true; if (t > 3.6 && t < 5.4) { cat.tx = LX + 22; cat.mode = 'walk'; } if (t >= 5.4 && cat.mode !== 'board') { cat.mode = 'board'; cat.vy = -16; cat.tx = LX + 12; sfx.meow(); } if (cat.mode === 'board' && t > 6.2) cat.vis = false; }
+}
+
+/* ---------- Technochat, sacré de Birmanie ---------- */
+const CATC = { c: '#f3e6da', s: '#5a4033', w: '#fff8f6', b: '#7c8fe0', p: '#e98d7c', d: '#c9b6a0' };
+const CAT_SIT = ['s.....s', 'sscccss', 'csssssc', 'sbsssbs', '.sspss.', '.ccccc.', 'ccccccd', '.ww.ww.'];
+const CAT_WALK = [['........s.s', '........sss', 's..cccccsbs', '.s.ccccccsp', '..ccccccc..', '..w.w..w.w.'], ['........s.s', '........sss', '.s.cccccsbs', 's..ccccccsp', '..ccccccc..', '...w.w.w.w.']];
+const CAT_SLEEP = ['..ccccc..', '.ccccccss', 'scccccsss', '.sssscc..'];
+const cat = { x: 60, y: 0, vy: 0, tx: 60, mode: 'sit', t: 3, flip: false, vis: true, idle: 0, sniff: null, sniffCD: 50, hold: false, pet: 0, said: false, perch: 0 };
+function catSpr(rows, x, y, flip) { const w = rows[0].length; rows.forEach((r, j) => { for (let i = 0; i < w; i++) { const c = CATC[r[i]]; if (c) px(x + (flip ? w - 1 - i : i), y + j, c); } }); }
+function catBox() { const sleeping = cat.mode === 'sleep', h = sleeping ? 4 : cat.mode === 'walk' || cat.mode === 'board' ? 6 : 8, w = sleeping ? 9 : cat.mode === 'walk' || cat.mode === 'board' ? 11 : 7; const gy = catGround(); return { x: Math.round(cat.x - w / 2), y: Math.round(gy - h - cat.y), w, h }; }
+function catGround() { if (cat.perch > 0) return Math.round(hy(LX + 10)) - 19 + 7; return Math.round(hy(cat.x)); }
+function catThink() {
+  const me = crew[S.char], ch = S.chapter;
+  if (cat.sniffCD <= 0 && !cat.sniff) {
+    const hid = S.veins.filter(v => !v.found && v.x > .12 && v.x < .95);
+    if (hid.length && C.activeVeins(S) < C.veinCap(S)) { const v = hid[(Math.random() * hid.length) | 0]; cat.sniff = { id: v.id, t: 28 }; cat.tx = v.x * W; cat.mode = 'walk'; cat.sniffCD = 70 + Math.random() * 50; cat.said = false; return; }
+    cat.sniffCD = 20;
+  }
+  const r = Math.random();
+  if (ch >= 1 && r < .08) { cat.tx = LX + 26; cat.mode = 'walk'; cat.goPerch = true; cat.t = 4; return; }
+  if (S.own[3] && r < .22) { cat.vy = -(16 + ch * 3); cat.tx = cat.x + (Math.random() - .5) * 40; cat.mode = 'walk'; cat.t = 3; return; }
+  if (r < .55 && me) { cat.tx = Math.max(16, Math.min(W - 10, me.x + (me.flip ? 12 : -12))); cat.mode = 'walk'; cat.t = 4 + Math.random() * 3; return; }
+  if (r < .75) { cat.tx = 20 + Math.random() * 180; cat.mode = 'walk'; cat.t = 5; return; }
+  if (r < .87) { cat.vy = -(12 + ch * 3); cat.t = 3; return; }
+  cat.mode = 'sit'; cat.t = 6 + Math.random() * 6;
+}
+function updCat(dt, t) {
+  if (!cat.vis) return;
+  const g = Math.max(14, 40 - S.chapter * 4);
+  cat.vy += g * dt; cat.y -= cat.vy * dt; if (cat.y <= 0) { cat.y = 0; cat.vy = 0; }
+  if (cat.pet > 0) { cat.pet -= dt; if (Math.random() < dt * 5) parts.push({ x: cat.x + (Math.random() - .5) * 6, y: catBox().y - 2, vx: (Math.random() - .5) * 4, vy: -10, life: 1.2, c: P.pink, g: 0 }); }
+  const sp = cat.sniff ? 26 : cat.mode === 'board' ? 24 : 15, d = cat.tx - cat.x;
+  if (cat.perch > 0) { cat.perch -= dt; if (cat.perch <= 0) { cat.vy = -8; } }
+  else if (Math.abs(d) > .8 && cat.pet <= 0) { cat.x += Math.sign(d) * Math.min(Math.abs(d), sp * dt); cat.flip = d < 0; if (cat.mode !== 'board') cat.mode = 'walk'; cat.idle = 0; }
+  else if (cat.mode === 'walk') {
+    cat.mode = 'sit';
+    if (cat.goPerch) { cat.goPerch = false; cat.perch = 12 + Math.random() * 10; cat.vy = -14; }
+    if (cat.after === 'sleep') { cat.after = null; cat.mode = 'sleep'; cat.idle = 20; }
+  }
+  if (cat.mode === 'sit' && cat.y === 0 && cat.perch <= 0) { cat.idle += dt; if (cat.idle > 16) cat.mode = 'sleep'; }
+  if (introT >= 0 || endT >= 0) return;
+  if (cat.sniff) {
+    const v = S.veins.find(q => q.id === cat.sniff.id); cat.sniff.t -= dt;
+    if (!v || v.found || cat.sniff.t <= 0) { cat.sniff = null; }
+    else if (Math.abs(cat.x - cat.tx) < 1 && !cat.said) { cat.said = true; toast('Technochat renifle quelque chose ici… creusez à côté de lui !', CATC.c); sfx.meow(); }
+    return;
+  }
+  cat.sniffCD -= dt; cat.t -= dt;
+  if (cat.t <= 0 && cat.pet <= 0 && cat.perch <= 0 && (cat.mode !== 'sleep' || Math.random() < .3)) catThink();
+}
+function drawCat(t) {
+  if (!cat.vis) return;
+  const b = catBox();
+  if (cat.mode === 'sleep') { catSpr(CAT_SLEEP, b.x, b.y, cat.flip); if (Math.floor(t * 1.5) % 3) { px(b.x + 8, b.y - 3 - (Math.floor(t * 1.5) % 3), P.l1); px(b.x + 9, b.y - 3 - (Math.floor(t * 1.5) % 3), P.l1); } }
+  else if (cat.mode === 'walk' || cat.mode === 'board') catSpr(CAT_WALK[Math.floor(t * 6) % 2], b.x, b.y, cat.flip);
+  else { catSpr(CAT_SIT, b.x, b.y, false); const wag = Math.floor(t * 2) % 2; px(b.x + 7, b.y + 6 - wag, CATC.s); px(b.x + 8, b.y + 5 - wag, CATC.s); }
+  if (cat.mode !== 'sleep') { // bulle de casque
+    const hx = cat.mode === 'sit' ? b.x + 3 : (cat.flip ? b.x + 1 : b.x + 9), hy0 = b.y + 2;
+    for (let a = 3.3; a < 6.2; a += .32) px(hx + Math.cos(a) * 4.4, hy0 + Math.sin(a) * 4.4, '#e6ecff');
+  }
+  if (cat.hold) { const mx = cat.mode === 'sit' ? b.x + 3 : (cat.flip ? b.x : b.x + 10); px(mx, b.y + (cat.mode === 'sit' ? 5 : 4), '#2e2950'); px(mx + 1, b.y + (cat.mode === 'sit' ? 5 : 4), '#3b3466'); }
+  if (cat.sniff && cat.said) { const q = Math.floor(t * 2) % 2; px(b.x + 3, b.y - 6 - q, P.gold); px(b.x + 4, b.y - 7 - q, P.gold); px(b.x + 5, b.y - 6 - q, P.gold); px(b.x + 5, b.y - 5 - q, P.gold); px(b.x + 4, b.y - 4 - q, P.gold); px(b.x + 4, b.y - 2 - q, P.gold); }
+}
+function catReact(c) {
+  cat.sniff = null; cat.pet = 0; cat.t = 8;
+  if (c === 1) { cat.tx = LX + 26; cat.mode = 'walk'; cat.goPerch = true; }
+  else if (c === 2) { cat.tx = 44; cat.mode = 'walk'; cat.after = 'sleep'; }
+  else if (c === 3) { cat.vy = -(26 + c * 3); }
+  else if (c === 4) { cat.tx = 94; cat.mode = 'walk'; }
+  else if (c === 5) { cat.vy = -40; sfx.meow(); }
+  else if (c === 6) { cat.hold = true; cat.tx = Math.min(200, crew[S.char].x + 14); cat.mode = 'walk'; sfx.meow(); }
+}
+function petCat() {
+  cat.pet = 2.2; cat.mode = 'sit'; cat.idle = 0; cat.tx = cat.x; sfx.purr();
+  if (C.pet(S)) toast('Technochat ronronne : machines +15 % pendant 25 s', CATC.c);
+  handleEvents(false);
+}
+function hitCat(e) {
+  if (!cat.vis || !S) return false; const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H, b = catBox();
+  return x >= b.x - 3 && x <= b.x + b.w + 3 && y >= b.y - 5 && y <= b.y + b.h + 2;
+}
+
+/* ---------- décor qui évolue avec les chapitres ---------- */
+function decor(t) {
+  const c = S.chapter;
+  if (c >= 5) { const dx = ((t * 1.6) % 330) - 40, dy = 34 + Math.sin(t * .05) * 4; px(dx, dy, P.l2); px(dx + 1, dy, P.l3); px(dx, dy + 1, P.l4); }
+  if (c >= 1) { for (const [x, w, h] of [[40, 5, 4], [46, 4, 3], [42, 4, 3]]) { const g = Math.round(hy(x)); const y0 = x === 42 ? g - 7 : g - h; rc(x - 1, y0 - 1, w + 2, h + 1, P.ink); rc(x, y0, w, h, P.gold2); rc(x, y0, w, 1, P.gold); px(x + 1, y0 + 1, P.m3); } }
+  if (c >= 2) {
+    const hx = 60, g = Math.round(hy(hx));
+    for (let y = g - 9; y <= g; y++) for (let x = hx - 10; x <= hx + 10; x++) { const q = ((x - hx) / 10) ** 2 + ((y - g) / 9) ** 2; if (q < 1) px(x, y, q > .84 ? P.ink : (y < g - 6 ? P.l0 : (x - hx) % 5 === 0 ? P.l3 : P.l1)); }
+    rc(hx - 6, g - 5, 3, 2, Math.sin(t * .7) > -.6 ? P.gold : P.gold2); rc(hx + 3, g - 5, 3, 2, P.gold); rc(hx - 1, g - 4, 3, 4, P.ink);
+    const fx = 32, fg = Math.round(hy(fx)); ln(fx, fg, fx, fg - 13, P.ink); const wv = Math.floor(t * 2) % 2; rc(fx + 1, fg - 13, 6, 4, P.l1); px(fx + 3, fg - 12, P.m2); px(fx + 4, fg - 12, P.m2); px(fx + 3, fg - 11, P.m3); px(fx + 4, fg - 11, P.m3); if (wv) px(fx + 7, fg - 12, P.l1); else px(fx + 6, fg - 10, P.l3);
+    const ax = 76, ag = Math.round(hy(ax)); ln(ax, ag, ax, ag - 22, P.ink); ln(ax - 3, ag, ax, ag - 8, P.ink); ln(ax + 3, ag, ax, ag - 8, P.ink); rc(ax - 3, ag - 25, 7, 2, P.l1); px(ax, ag - 26, P.ink); px(ax, ag - 23, Math.floor(t * 1.5) % 2 ? P.m2 : P.ink);
+  }
+  if (c >= 3) {
+    const posts = [24, 70, 112, 152]; for (const x of posts) { const g = Math.round(hy(x)); ln(x, g, x, g - 10, P.ink); }
+    for (let k = 0; k < posts.length - 1; k++) { const a = posts[k], b = posts[k + 1], ga = hy(a) - 10, gb = hy(b) - 10; for (let x = a; x <= b; x += 3) { const u = (x - a) / (b - a), y = ga + (gb - ga) * u + Math.sin(u * Math.PI) * 4; px(x, y, (x / 3 + Math.floor(t * 2)) % 3 === 0 ? P.wh : [P.gold, P.pink, P.bl2][Math.round(x / 3) % 3]); } }
+  }
+  if (c >= 4) {
+    const gx = 94, g = Math.round(hy(gx));
+    for (let y = g - 8; y <= g; y++) for (let x = gx - 8; x <= gx + 8; x++) { const q = ((x - gx) / 8) ** 2 + ((y - g) / 8) ** 2; if (q < 1) px(x, y, q > .8 ? P.bl2 : (x + y) % 3 === 0 && y > g - 5 ? '#a6d49a' : (x + y) % 4 === 0 ? '#5f9a5a' : '#3b4a5c'); }
+    const pd = 200, pg = Math.round(hy(pd)); rc(pd - 12, pg - 1, 24, 2, P.l4); rc(pd - 12, pg - 1, 24, 1, P.l2); for (const k of [-12, -4, 4, 11]) px(pd + k, pg - 2, Math.floor(t * 2 + k) % 2 ? P.m2 : P.ink);
+  }
+}
+
 function draw(t, dt) {
   const p = prog(); let drop = 0;
-  if (endT >= 0) drop = Math.min(60, endT * endT * 2.2);
-  const key = Math.round(p * 160) + ':' + Math.round(drop);
-  if (key !== bgKey) { renderBG(p, drop); bgKey = key; }
+  if (endT >= 0) drop = Math.min(60, Math.max(0, endT - 7.5) ** 2 * 2.2);
+  const core = S.chapter >= 6, key = Math.round(p * 160) + ':' + Math.round(drop) + ':' + core;
+  if (key !== bgKey) { renderBG(p, drop, core); bgKey = key; }
   X = cx; cx.drawImage(bg, 0, 0);
   for (let i = 0; i < 7; i++) { const sx = (i * 37 + 11) % W, sy = (i * 23 + 7) % 70; if (Math.sin(t * 1.3 + i * 2.1) > .6) { px(sx, sy, P.wh); px(sx - 1, sy, P.l3); px(sx + 1, sy, P.l3); } }
   // filons
@@ -692,8 +879,9 @@ function draw(t, dt) {
     const gx = v.x * W, gy = hy(gx) + 6, f = Math.max(0, v.life / v.max), rx = 4 + 5 * f, ry = 2 + 1.6 * f, col = MINC[v.min].col, pu = .3 + .55 * f;
     for (let y = Math.floor(gy - ry); y <= gy + ry; y++) for (let x = Math.floor(gx - rx); x <= gx + rx; x++) { const q = ((x - gx) / rx) ** 2 + ((y - gy) / ry) ** 2; if (q < 1 && y > hy(x) && th(x & 255, y & 255) < (1 - q) * pu * 1.5) px(x, y, q < .15 ? P.wh : col); }
   }
+  decor(t);
   for (let i = dents.length - 1; i >= 0; i--) { const d = dents[i]; d.a -= dt / 40; if (d.a <= 0) { dents.splice(i, 1); continue; } const g = Math.round(hy(d.x)); px(d.x, g, P.tun); if (d.a > .4) { px(d.x - 1, g, P.l5); px(d.x + 1, g, P.l5); } }
-  if (endT < 0) {
+  if (endT < 9.5) {
     const own = S.own;
     const show = i => Math.min(own[i], CAPS[i]);
     if (own[9]) for (let k = 0; k < show(9); k++) MD[9](SLOTS[9][k], Math.round(hy(SLOTS[9][k])), t, k);
@@ -702,7 +890,9 @@ function draw(t, dt) {
     for (let k = 0; k < show(0); k++) { const x = SLOTS[0][k]; MD[0](x, Math.round(hy(x)), t, k); }
     for (let k = 0; k < show(1); k++) { const [a, b] = SLOTS[1][k], ph = t * .12 + k * 2.1, u = .5 + .5 * Math.sin(ph), x = a + (b - a) * u, dir = Math.cos(ph) >= 0 ? 1 : -1; MD[1](x, Math.round(hy(x)), t, k, dir); }
   }
-  lander(LX, Math.round(hy(LX + 10)) - 19 - (endT > 0 ? Math.min(160, endT * endT * 6) : 0), t, scanFx && scanFx.t < 1.6);
+  const lOff = landerOff(), lY = (endT >= 0 ? outBaseY : Math.round(hy(LX + 10))) - 19 + Math.round(lOff);
+  lander(LX, lY, t, scanFx && scanFx.t < 1.6);
+  if (lOff < 0) for (let i = 0; i < 4; i++) px(LX + 9 + (i % 3), lY + 21 + Math.random() * 4, i % 2 ? P.m2 : P.gold);
   // scan
   if (scanFx) {
     scanFx.t += dt; const T = scanFx.t, x0 = LX + 18, y0 = hy(LX + 10) - 16, x1 = x0 + scanFx.rg * W * Math.min(1, T / 1.3), fade = T < 1.3 ? 1 : Math.max(0, 1 - (T - 1.3) / 1.2);
@@ -712,20 +902,22 @@ function draw(t, dt) {
     if (T > 2.6) scanFx = null;
   }
   // équipage
-  if (endT < 0) for (const id of ['cassandre', 'robin', 'karim']) {
-    const c = crew[id], me = id === S.char, sp = me ? 32 : 7;
-    if (!me) { c.wait -= dt; if (c.wait <= 0) { c.tx = 22 + Math.random() * 120; c.wait = 5 + Math.random() * 7; } }
+  for (const id of ['cassandre', 'robin', 'karim']) {
+    const c = crew[id], me = id === S.char, sp = me ? 32 : introT >= 0 || endT >= 0 ? 16 : 7;
+    if (!c.out) continue;
+    if (!me && introT < 0 && endT < 0) { c.wait -= dt; if (c.wait <= 0) { c.tx = 22 + Math.random() * 120; c.wait = 5 + Math.random() * 7; } }
     const d = c.tx - c.x; if (Math.abs(d) > .6) { c.x += Math.sign(d) * Math.min(Math.abs(d), sp * dt); c.flip = d < 0; c.walk += dt; } else c.walk = 0;
     c.dig = Math.max(0, c.dig - dt);
     const rows = SPR[id], bob = c.walk && Math.floor(c.walk * 8) % 2 ? 1 : 0, sx = Math.round(c.x - 4), sy = Math.round(hy(c.x)) - rows.length - bob;
     spr(sx, sy, rows, c.flip, HELM[id]);
     if (c.dig > 0) { const up = Math.floor(c.dig * 7) % 2, hx = c.flip ? sx - 1 : sx + 9, dir = c.flip ? -1 : 1; ln(hx, sy + 8, hx + 3 * dir, up ? sy + 4 : sy + 11, P.ink); px(hx + 3 * dir, up ? sy + 4 : sy + 11, P.wh); }
-    if (me) px(c.x, sy - 9 + (Math.floor(t * 2) % 2), P.gold);
+    if (me && introT < 0 && endT < 0) px(c.x, sy - 9 + (Math.floor(t * 2) % 2), P.gold);
   }
+  updCat(dt, t); drawCat(t);
   // particules (gravité de Phobos : on flotte)
-  for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.life -= dt; q.vy += 9 * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.y > hy(q.x)) { q.y = hy(q.x); q.vx *= .5; q.vy *= -.2; } if (q.life <= 0) parts.splice(i, 1); else px(q.x, q.y, q.c); }
+  for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.life -= dt; q.vy += (q.g ?? 9) * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.y > hy(q.x)) { q.y = hy(q.x); q.vx *= .5; q.vy *= -.2; } if (q.life <= 0) parts.splice(i, 1); else px(q.x, q.y, q.c); }
   // capsules vers la Terre
-  capT -= dt; if (S.M > 50 && capT <= 0 && endT < 0) { launchCap(LX + 10, hy(LX + 10) - 21, false); capT = 22; }
+  capT -= dt; if (S.M > 50 && capT <= 0 && endT < 0 && introT < 0) { launchCap(LX + 10, hy(LX + 10) - 21, false); capT = 22; }
   if (S.own[7] && endT < 0) { catT -= dt; if (catT <= 0) { const r = railGeo(); launchCap(r.x0, r.y0, true); catT = Math.max(.7, 4 / Math.log2(S.own[7] + 1)); } }
   for (let i = caps.length - 1; i >= 0; i--) {
     const c = caps[i]; c.t += dt; const u = c.t / c.dur; if (u >= 1) { caps.splice(i, 1); if (Math.random() < .5) px(EX, EY, P.wh); continue; }
@@ -734,7 +926,7 @@ function draw(t, dt) {
     const s = u > .85 ? 0 : 1; rc(x, y, 1 + s, 2 + s, P.wh); px(x, y + 2 + s, Math.floor(t * 20) % 2 ? P.m2 : P.gold); if (u < .9) px(x - (c.rail ? -1 : 0), y + 4, P.l3);
   }
   // marqueurs de visée et d'impact
-  if (endT < 0 && hover !== null) {
+  if (endT < 0 && introT < 0 && hover !== null) {
     const x = Math.round(hover), gg = Math.round(hy(x)), v = S.veins.find(q => Math.abs(q.x * W - x) < 0.045 * W), col = v && v.found ? MINC[v.min].col : P.wh, b = Math.floor(t * 3) % 2;
     px(x, gg - 4 - b, col); px(x - 1, gg - 5 - b, col); px(x + 1, gg - 5 - b, col); px(x - 2, gg - 6 - b, col); px(x + 2, gg - 6 - b, col);
     for (const dx of [-4, -3, 3, 4]) px(x + dx, Math.round(hy(x + dx)) + 1, col);
@@ -747,7 +939,6 @@ function draw(t, dt) {
     if (f.t < .15) { px(f.x, gg, P.wh); px(f.x - 1, gg, f.c); px(f.x + 1, gg, f.c); px(f.x, gg - 1, f.c); }
   }
   if (endT < 0) for (let k = 0; k < Math.min(S.own[3], CAPS[3]); k++) MD[3](SLOTS[3][k], 0, t, k);
-  if (endT >= 0) { const ly = Math.round(hy(LX + 10)) - 19 - Math.min(160, endT * endT * 6); for (let i = 0; i < 3; i++) px(LX + 9 + i, ly + 21 + Math.random() * 3, i % 2 ? P.m2 : P.gold); }
 }
 
 /* ---------- interactions sur la scène ---------- */
@@ -766,7 +957,7 @@ function dig(fx) {
   if (r.found) { sfx.bell(); toast('Coup de chance : vous avez frappé un filon de ' + MINC[r.v.min].name.toLowerCase() + ' !', col); sel = r.v.id; }
   if (++lastHint === 6) $('hint').style.opacity = 0;
 }
-view.addEventListener('pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); lastPX = evX(e); dig(lastPX); clearInterval(holdIv); holdIv = setInterval(() => dig(lastPX), 240); try { view.setPointerCapture(e.pointerId); } catch (_) {} });
+view.addEventListener('pointerdown', e => { if (e.button !== 0) return; e.preventDefault(); if (introT >= 0 || !S) return; if (hitCat(e)) { petCat(); return; } lastPX = evX(e); dig(lastPX); clearInterval(holdIv); holdIv = setInterval(() => dig(lastPX), 240); try { view.setPointerCapture(e.pointerId); } catch (_) {} });
 view.addEventListener('pointermove', e => { if (holdIv) lastPX = evX(e); hover = e.pointerType === 'mouse' ? evX(e) * W : null; });
 view.addEventListener('pointerleave', () => { hover = null; });
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => view.addEventListener(n, () => { clearInterval(holdIv); holdIv = null; }));
@@ -787,8 +978,8 @@ function handleEvents(quiet) {
     else if (e.type === 'upg') { if (!quiet) sfx.buy(); }
     else if (e.type === 'res') { if (!quiet) { sfx.res(); toast('Recherche terminée : ' + e.r.name, P.bl2); } log('Recherche terminée : ' + e.r.name + ' — ' + e.r.desc + '.'); }
     else if (e.type === 'ach') { if (!quiet) { sfx.ach(); achShow(e.a); } log('Succès débloqué : ' + e.a.name + ' (' + e.a.desc + ').', 'a'); }
-    else if (e.type === 'chapter') { const ch = C.CHAP[e.c]; log('<b>' + esc(C.CHARS[S.char].name) + ' :</b> ' + esc(JOUR[S.char][e.c]), 'j'); if (!quiet) { sfx.chap(); toast('Chapitre ' + e.c + ' · ' + ch.name, P.pink); } }
-    else if (e.type === 'end') { endT = 0; save(); if (!quiet) sfx.chap(); }
+    else if (e.type === 'chapter') { const ch = C.CHAP[e.c]; if (STORY[e.c]) log(STORY[e.c], 's'); log('<b>' + esc(C.CHARS[S.char].name) + ' :</b> ' + esc(JOUR[S.char][e.c]), 'j'); if (e.c >= 6) S.pebble = true; if (!quiet && e.c < 7) { sfx.chap(); caption('Chapitre ' + e.c + ' · ' + ch.name, STORY[e.c], 10); catReact(e.c); } }
+    else if (e.type === 'end') { endT = 0; outBaseY = Math.round(hy(LX + 10)); log(OUTRO.map(o => o[1]).join(' '), 's'); save(); if (!quiet) sfx.chap(); }
   }
   S.ev.length = 0;
 }
@@ -999,10 +1190,13 @@ function loop(now) {
   const dt = Math.min(.1, (now - last) / 1000); last = now; if (!(S && S.paused)) T0 += dt;
   if (S) {
     if (S.paused) { uiAcc += dt; if (uiAcc > .25) { uiAcc = 0; updateHUD(); renderTab(); } draw(T0, 0); requestAnimationFrame(loop); return; }
-    acc += dt; while (acc >= .1) { acc -= .1; C.tick(S, .1); } if (S.ev.length) handleEvents(false);
+    if (capTimer > 0) { capTimer -= dt; if (capTimer <= 0) hideCap(); }
+    if (introT >= 0) updIntro(dt);
+    else { acc += dt; while (acc >= .1) { acc -= .1; C.tick(S, .1); } }
+    if (S.ev.length) handleEvents(false);
     uiAcc += dt; if (uiAcc > .25) { uiAcc = 0; updateHUD(); renderTab(); }
     saveAcc += dt; if (saveAcc > 10) { saveAcc = 0; save(); }
-    if (endT >= 0) { endT += dt; if (endT > 7 && !$('dlg').classList.contains('show') && !S.endShown) { S.endShown = true; save(); showEnd(); } }
+    if (endT >= 0) { endT += dt; if (endT < 20) updOutro(dt); if (endT > 13 && !$('dlg').classList.contains('show') && !S.endShown) { S.endShown = true; save(); showEnd(); } }
     draw(T0, dt);
   } else { cx.drawImage(bg, 0, 0); }
   requestAnimationFrame(loop);
@@ -1032,8 +1226,10 @@ $('chars').addEventListener('click', e => { const b = e.target.closest('[data-pi
 function begin(s, fresh) {
   au(); if (AU.mus) music(true);
   S = s; S.log = S.log || []; endT = S.end ? 99 : -1; sel = null; caps.length = parts.length = dents.length = 0; scanFx = null; initCrew(); bgKey = '';
+  Object.assign(cat, { x: 70, tx: 70, y: 0, vy: 0, mode: 'sit', t: 3, vis: !S.end, sniff: null, sniffCD: 45, hold: !!S.pebble, pet: 0, perch: 0, after: null, goPerch: false }); introT = -1; hideCap(); $('view').classList.remove('cine'); $('skip').hidden = true;
+  if (S.end) for (const id in crew) crew[id].out = false;
   $('start').classList.remove('show'); $('hint').style.opacity = 1; lastHint = 0;
-  if (fresh) { log('<b>' + esc(C.CHARS[S.char].name) + ' :</b> ' + esc(JOUR[S.char][0]), 'j'); toast('Chapitre 0 · Atterrissage', P.pink); sfx.chap(); }
+  if (fresh) { log('Orbite de Mars. La mission MMX descend vers Phobos avec un passager clandestin : Technochat, sacré de Birmanie.', 's'); log('<b>' + esc(C.CHARS[S.char].name) + ' :</b> ' + esc(JOUR[S.char][0]), 'j'); startIntro(); }
   else if (s.savedAt) {
     const gap = Math.min(7200, (Date.now() - s.savedAt) / 1000);
     if (gap > 30 && !S.paused) { const m0 = S.M, n = Math.min(720, Math.ceil(gap / 10)); for (let i = 0; i < n && !S.end; i++) C.tick(S, gap / n); handleEvents(true); toast('Pendant votre absence (' + fShort(gap) + ') : +' + fT(S.M - m0) + ' extraites', P.gold); }
@@ -1059,8 +1255,8 @@ $('bMus').onclick = e => { AU.mus = !AU.mus; e.currentTarget.setAttribute('aria-
 $('bSnd').setAttribute('aria-pressed', AU.on); $('bMus').setAttribute('aria-pressed', AU.mus);
 function showEnd() {
   const tot = Object.values(S.minTot).reduce((a, b) => a + b, 0);
-  dialog(`<h2>Phobos a été entièrement ramené sur Terre</h2><p class="small">${esc(JOUR[S.char][7])} — ${esc(C.CHARS[S.char].name)}</p>
-  <div class="sg"><div><b>${fTime(S.t)}</b>durée de la mission</div><div><b>10,6 Tt</b>extraites et expédiées</div><div><b>${nf(S.clicks, 0)}</b>coups de pioche</div><div><b>${nf(S.scans, 0)}</b>scans MIRS</div><div><b>${nf(S.veinsDone, 0)}</b>filons épuisés</div><div><b>${nf(tot, 0)}</b>échantillons</div><div><b>${Object.keys(S.res).length} / ${C.RES.length}</b>recherches</div><div><b>${C.achCount(S)} / ${C.ACH.length}</b>succès</div></div>
+  dialog(`<h2>Phobos a été entièrement ramené sur Terre</h2><p class="small">${esc(JOUR[S.char][7])} — ${esc(C.CHARS[S.char].name)}</p><p class="small">Technochat, lui, a gardé un souvenir : le dernier galet de Phobos.</p>
+  <div class="sg"><div><b>${fTime(S.t)}</b>durée de la mission</div><div><b>10,6 Tt</b>extraites et expédiées</div><div><b>${nf(S.clicks, 0)}</b>coups de pioche</div><div><b>${nf(S.scans, 0)}</b>scans MIRS</div><div><b>${nf(S.veinsDone, 0)}</b>filons épuisés</div><div><b>${nf(tot, 0)}</b>échantillons</div><div><b>${Object.keys(S.res).length} / ${C.RES.length}</b>recherches</div><div><b>${C.achCount(S)} / ${C.ACH.length}</b>succès</div><div><b>${nf(S.pets || 0, 0)}</b>caresses à Technochat</div></div>
   <div class="row2"><button class="btn pri" data-d="new">Nouvelle mission</button><button class="btn" data-d="close">Contempler Mars</button></div>`);
 }
 // repères de chapitres sur la barre
@@ -1075,7 +1271,7 @@ function achNext() { const a = achQ.shift(); if (!a) { achBusy = false; return; 
 initCrew();
 renderBG(0, 0);
 showStart();
-window.MMX = { state: () => S, handle: () => handleEvents(true) };
+window.MMX = { state: () => S, handle: () => handleEvents(true), cat: () => ({ ...cat, box: catBox() }) };
 requestAnimationFrame(loop);
 }
 </script>

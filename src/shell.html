@@ -181,6 +181,17 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 .pause{position:absolute;inset:0;z-index:20;background:#1f1b36b8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:16px;cursor:default}
 .pause[hidden]{display:none}.pause b{font:600 clamp(26px,5vw,40px)/1 'Pixelify Sans',sans-serif;color:var(--pink)}.pause span{font-size:14px;color:var(--mut);max-width:34ch}
 #bPause[aria-pressed=true]{border-color:var(--coral);color:var(--coral)}
+.lbx{position:absolute;left:0;right:0;height:11%;background:#15122a;transition:transform .8s ease;z-index:12;pointer-events:none}
+.lbx.t{top:0;transform:translateY(-100%)}.lbx.b{bottom:0;transform:translateY(100%)}
+.view.cine .lbx{transform:none}.view.cine .hudtl,.view.cine #toasts,.view.cine .hint{opacity:0}
+.cap{position:absolute;left:50%;bottom:16%;transform:translate(-50%,12px);width:min(92%,560px);background:#1f1b36e6;border:1px solid var(--line);border-radius:10px;padding:10px 14px;z-index:14;opacity:0;transition:opacity .6s,transform .6s;pointer-events:none;cursor:pointer}
+.cap.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.view.cine .cap{bottom:13%;background:#15122ad9;border-color:transparent;text-align:center}
+.cap small{display:block;font:500 13px 'Pixelify Sans',sans-serif;color:var(--gold)}.cap p{margin:2px 0 0;font-size:15px;line-height:1.45;color:var(--ink);text-wrap:balance}
+.skip{position:absolute;right:10px;top:13%;z-index:16;background:#1f1b36cc;border:1px solid var(--line);border-radius:8px;padding:6px 12px;min-height:38px;font:600 13px Nunito,sans-serif}
+.skip[hidden]{display:none}
+@media(max-width:600px){.cap p{font-size:13px}.cap{padding:7px 10px}}
+.log li.s{color:var(--blue2);font-style:italic}
 @media (prefers-reduced-motion:reduce){.vm .dia,.ft,.toast{animation:none}}
 </style>
 </head>
@@ -207,6 +218,9 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
         <div id="ov"></div>
         <div class="hudtl"><b id="chapName">Atterrissage</b><span id="pct">Phobos extrait : 0 %</span></div>
         <div id="toasts" aria-live="polite"></div>
+        <div class="lbx t"></div><div class="lbx b"></div>
+        <div class="cap" id="cap"><small id="capK"></small><p id="capT"></p></div>
+        <button class="skip" id="skip" hidden>Passer l’intro</button>
         <div id="achPop" aria-live="polite"><img id="achImg" alt=""><div><small>Succès débloqué</small><b id="achN"></b><span id="achD"></span></div></div>
         <div class="hint" id="hint">Touchez le sol pour creuser</div>
         <div class="pause" id="pauseOv" hidden><b>Pause</b><span>La mission attend votre retour. Rien ne bouge, même hors ligne.</span><button class="btn pri" id="bPlay">Reprendre</button></div>
