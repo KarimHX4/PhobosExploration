@@ -374,7 +374,7 @@ function catReact(c) {
 }
 function sampleFx(v) {
   const near = [...$('ov').querySelectorAll('.smp')].filter(e => Math.abs(parseFloat(e.style.left) - v.x * 100) < 6).length;
-  const el = document.createElement('div'); el.className = 'ft smp'; el.innerHTML = mimg(v.min) + '<span>+1 ' + esc(MINC[v.min].name) + '</span>';
+  const el = document.createElement('div'); el.className = 'ft smp'; el.textContent = '+1 ' + MINC[v.min].name.toLowerCase();
   el.style.left = (v.x * 100) + '%'; el.style.top = ((hy(v.x * W) - 26 - near * 9) / H * 100) + '%'; el.style.color = MINC[v.min].col; $('ov').appendChild(el); setTimeout(() => el.remove(), 2800);
   tone(PEN[4] * 2, .35, 'sine', .05); tone(PEN[6] * 2, .5, 'sine', .035, .09);
   const chip = document.getElementById('mn-' + v.min); if (chip) { chip.classList.remove('pop'); void chip.offsetWidth; chip.classList.add('pop'); }
