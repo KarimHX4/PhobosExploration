@@ -1,7 +1,7 @@
 /* MMX · Phobos — moteur de jeu (sans DOM) */
 const Core = (() => {
   const PHOBOS = 1.06e13;
-  const BAL = { cost: 1.15, scanCD: 40, scanRange: 0.4, veinLife: 90, hidden: 4, dBase: 0.03, dK: 0.15, dExp: 0.35, veinK: 0.05, prodScale: 0.6, resScale: 1 };
+  const BAL = { cost: 1.15, scanCD: 40, scanRange: 0.4, veinLife: 90, hidden: 4, dBase: 0.03, dK: 0.15, dExp: 0.35, veinK: 0.05, veinSamples: 1.5, clickSample: 0.008, prodScale: 0.6, resScale: 1 };
 
   const CHARS = {
     cassandre: { id: 'cassandre', name: 'Cassandre', role: 'Géologue', branch: 'geo',
@@ -144,12 +144,13 @@ const Core = (() => {
   function veinAt(s, x) { let best = null; for (const v of s.veins) if (Math.abs(v.x - x) < 0.045 && (!best || Math.abs(v.x - x) < Math.abs(best.x - x))) best = v; return best; }
   function activeVeins(s) { return s.veins.filter(v => v.found).length; }
   function veinCap(s) { return 3 + (M(s).extra ? 1 : 0); }
-  function reveal(s, v, m) { v.found = true; v.life = v.max = BAL.veinLife * m.life; }
+  function reveal(s, v, m) { v.found = true; v.life = v.max = BAL.veinLife * m.life; v.acc = 0; v.got = 0; }
+  function giveSample(s, v) { s.min[v.min]++; s.minTot[v.min]++; v.got = (v.got || 0) + 1; s.ev.push({ type: 'sample', v }); }
 
   function click(s, x) {
     if (s.end) return { amt: 0 };
     const m = M(s); let amt = clickBase(s, m), v = veinAt(s, x), found = false;
-    if (v) { if (!v.found && activeVeins(s) < veinCap(s)) { reveal(s, v, m); found = true; s.ev.push({ type: 'reveal', v, manual: true }); } amt *= richOf(v, m); }
+    if (v) { if (!v.found && activeVeins(s) < veinCap(s)) { reveal(s, v, m); found = true; s.ev.push({ type: 'reveal', v, manual: true }); } amt *= richOf(v, m); if (v.found) v.acc = (v.acc || 0) + BAL.clickSample * m.samples; }
     s.R += amt; s.M += amt; s.clicks++;
     return { amt, v, found };
   }
@@ -199,9 +200,10 @@ const Core = (() => {
     for (let k = s.veins.length - 1; k >= 0; k--) {
       const v = s.veins[k];
       if (v.found) {
-        v.life -= dt;
+        v.life -= dt; v.acc = (v.acc || 0) + dt * BAL.veinSamples * m.samples / v.max;
+        while (v.acc >= 1) { v.acc -= 1; giveSample(s, v); }
         if (v.life <= 0) {
-          const n = Math.max(1, Math.round((1 + rnd(s)) * m.samples)); s.min[v.min] += n; s.minTot[v.min] += n; s.veinsDone++;
+          if (v.acc >= .5 || !v.got) giveSample(s, v); s.veinsDone++; const n = v.got;
           const dg = 10 + 15 * dRate(s, m); s.D += dg; s.veins.splice(k, 1); s.ev.push({ type: 'done', v, n, d: dg });
         }
       } else if ((v.hide -= dt) <= 0) s.veins.splice(k, 1);

@@ -51,6 +51,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 @keyframes bob{50%{transform:rotate(45deg) translate(-2px,-2px)}}
 .ft{position:absolute;font:800 14px Nunito,sans-serif;color:var(--ink);text-shadow:0 1px 0 #2e2950,1px 0 0 #2e2950;transform:translate(-50%,-50%);animation:ft 1.3s ease-out forwards;white-space:nowrap}
 .ft.rich{color:var(--gold);font-size:16px}
+.ft.smp{display:flex;align-items:center;gap:2px;font-size:13px}.ft.smp img{width:18px;height:18px;image-rendering:pixelated}
 @keyframes ft{to{transform:translate(-50%,-260%);opacity:0}}
 .hudtl{position:absolute;left:10px;top:8px;pointer-events:none;display:flex;flex-direction:column;gap:2px;text-shadow:0 1px 0 #2e2950}
 .hudtl b{font:500 15px 'Pixelify Sans',sans-serif;color:var(--pink)}
@@ -129,7 +130,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 .spec{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px 8px 4px}
 .spec svg{display:block;width:100%;height:auto}
 .spec p{margin:2px 6px 6px;font-size:13px;color:var(--mut)}
-.vl{width:100%;display:grid;grid-template-columns:24px minmax(0,1fr) 70px;gap:10px;align-items:center;background:none;border:1px solid transparent;border-radius:8px;padding:8px;text-align:left}
+.vl{width:100%;display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;background:none;border:1px solid transparent;border-radius:8px;padding:8px;text-align:left}
 .vl:hover,.vl.sel{border-color:var(--line);background:var(--panel2)}
 .vl img{width:24px;height:24px}
 .mc .mh{display:flex;align-items:center;gap:8px}.mc img{width:36px;height:36px}

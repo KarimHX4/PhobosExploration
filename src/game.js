@@ -293,6 +293,7 @@ function updOutro(dt) {
 /* ---------- Technochat, sacré de Birmanie ---------- */
 const CATC = { c: '#f3e6da', s: '#5a4033', w: '#fff8f6', b: '#7c8fe0', p: '#e98d7c', d: '#c9b6a0' };
 const CAT_SIT = ['s.....s', 'sscccss', 'csssssc', 'sbsssbs', '.sspss.', '.ccccc.', 'ccccccd', '.ww.ww.'];
+const CAT_HAPPY = ['s.....s', 'sscccss', 'csssssc', 'psssssp', '.sspss.', '.ccccc.', 'ccccccd', '.ww.ww.'];
 const CAT_WALK = [['........s.s', '........sss', 's..cccccsbs', '.s.ccccccsp', '..ccccccc..', '..w.w..w.w.'], ['........s.s', '........sss', '.s.cccccsbs', 's..ccccccsp', '..ccccccc..', '...w.w.w.w.']];
 const CAT_SLEEP = ['..ccccc..', '.ccccccss', 'scccccsss', '.sssscc..'];
 const cat = { x: 60, y: 0, vy: 0, tx: 60, mode: 'sit', t: 3, flip: false, vis: true, idle: 0, sniff: null, sniffCD: 50, hold: false, pet: 0, said: false, perch: 0 };
@@ -318,7 +319,7 @@ function updCat(dt, t) {
   if (!cat.vis) return;
   const g = Math.max(14, 40 - S.chapter * 4);
   cat.vy += g * dt; cat.y -= cat.vy * dt; if (cat.y <= 0) { cat.y = 0; cat.vy = 0; }
-  if (cat.pet > 0) { cat.pet -= dt; if (Math.random() < dt * 5) parts.push({ x: cat.x + (Math.random() - .5) * 6, y: catBox().y - 2, vx: (Math.random() - .5) * 4, vy: -10, life: 1.2, c: P.pink, g: 0 }); }
+  if (cat.pet > 0) { cat.pet -= dt; if (Math.random() < dt * 5) parts.push({ x: cat.x + (Math.random() - .5) * 8, y: catBox().y - 3, vx: (Math.random() - .5) * 6, vy: -9, life: 1.4, c: Math.random() < .5 ? P.pink : P.m2, g: 0, heart: true }); }
   const sp = cat.sniff ? 26 : cat.mode === 'board' ? 24 : 15, d = cat.tx - cat.x;
   if (cat.perch > 0) { cat.perch -= dt; if (cat.perch <= 0) { cat.vy = -8; } }
   else if (Math.abs(d) > .8 && cat.pet <= 0) { cat.x += Math.sign(d) * Math.min(Math.abs(d), sp * dt); cat.flip = d < 0; if (cat.mode !== 'board') cat.mode = 'walk'; cat.idle = 0; }
@@ -343,6 +344,11 @@ function drawCat(t) {
   const b = catBox();
   if (cat.mode === 'sleep') { catSpr(CAT_SLEEP, b.x, b.y, cat.flip); if (Math.floor(t * 1.5) % 3) { px(b.x + 8, b.y - 3 - (Math.floor(t * 1.5) % 3), P.l1); px(b.x + 9, b.y - 3 - (Math.floor(t * 1.5) % 3), P.l1); } }
   else if (cat.mode === 'walk' || cat.mode === 'board') catSpr(CAT_WALK[Math.floor(t * 6) % 2], b.x, b.y, cat.flip);
+  else if (cat.pet > 0) { // il se dandine, yeux fermés, queue qui fouette
+    const dx = Math.round(Math.sin(t * 15) * 1.3), dy = Math.floor(t * 9) % 2, x0 = b.x + dx, y0 = b.y + dy;
+    catSpr(dy ? CAT_HAPPY.slice(0, 5).concat(['cccccc.', 'ccccccd', '.ww.ww.']) : CAT_HAPPY, x0, y0, false);
+    const w = Math.floor(t * 10) % 3; px(x0 + 7, y0 + 6 - w, CATC.s); px(x0 + 8, y0 + 5 - w, CATC.s); px(x0 + 8 + (w === 2 ? 1 : 0), y0 + 4 - w, CATC.s);
+  }
   else { catSpr(CAT_SIT, b.x, b.y, false); const wag = Math.floor(t * 2) % 2; px(b.x + 7, b.y + 6 - wag, CATC.s); px(b.x + 8, b.y + 5 - wag, CATC.s); }
   if (cat.mode !== 'sleep') { // bulle de casque
     const hx = cat.mode === 'sit' ? b.x + 3 : (cat.flip ? b.x + 1 : b.x + 9), hy0 = b.y + 2;
@@ -359,6 +365,11 @@ function catReact(c) {
   else if (c === 4) { cat.tx = 94; cat.mode = 'walk'; }
   else if (c === 5) { cat.vy = -40; sfx.meow(); }
   else if (c === 6) { cat.hold = true; cat.tx = Math.min(200, crew[S.char].x + 14); cat.mode = 'walk'; sfx.meow(); }
+}
+function sampleFx(v) {
+  const el = document.createElement('div'); el.className = 'ft smp'; el.innerHTML = mimg(v.min) + '+1';
+  el.style.left = (v.x * 100) + '%'; el.style.top = ((hy(v.x * W) + 2) / H * 100) + '%'; el.style.color = MINC[v.min].col; $('ov').appendChild(el); setTimeout(() => el.remove(), 1300);
+  tone(PEN[3] * 2, .2, 'sine', .03);
 }
 function petCat() {
   cat.pet = 2.2; cat.mode = 'sit'; cat.idle = 0; cat.tx = cat.x; sfx.purr();
@@ -441,7 +452,7 @@ function draw(t, dt) {
   }
   updCat(dt, t); drawCat(t);
   // particules (gravité de Phobos : on flotte)
-  for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.life -= dt; q.vy += (q.g ?? 9) * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.y > hy(q.x)) { q.y = hy(q.x); q.vx *= .5; q.vy *= -.2; } if (q.life <= 0) parts.splice(i, 1); else px(q.x, q.y, q.c); }
+  for (let i = parts.length - 1; i >= 0; i--) { const q = parts[i]; q.life -= dt; q.vy += (q.g ?? 9) * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.y > hy(q.x)) { q.y = hy(q.x); q.vx *= .5; q.vy *= -.2; } if (q.life <= 0) parts.splice(i, 1); else if (q.heart) { px(q.x - 1, q.y, q.c); px(q.x + 1, q.y, q.c); px(q.x - 1, q.y + 1, q.c); px(q.x, q.y + 1, q.c); px(q.x + 1, q.y + 1, q.c); px(q.x, q.y + 2, q.c); } else px(q.x, q.y, q.c); }
   // capsules vers la Terre
   capT -= dt; if (S.M > 50 && capT <= 0 && endT < 0 && introT < 0) { launchCap(LX + 10, hy(LX + 10) - 21, false); capT = 22; }
   if (S.own[7] && endT < 0) { catT -= dt; if (catT <= 0) { const r = railGeo(); launchCap(r.x0, r.y0, true); catT = Math.max(.7, 4 / Math.log2(S.own[7] + 1)); } }
@@ -499,7 +510,8 @@ function handleEvents(quiet) {
       if (!quiet) { scanFx = { t: 0, rg: C.scanRange(S) }; sfx.scan(); }
       if (e.found.length) { sel = e.found[0].id; if (!quiet) { const rv = C.M(S).reveal; toast('MIRS : ' + e.found.length + ' signature' + (e.found.length > 1 ? 's' : '') + ' détectée' + (e.found.length > 1 ? 's' : '') + ' (' + e.found.map(v => MINC[v.min].name.toLowerCase()).join(', ') + ')', P.bl2); setTimeout(sfx.bell, 900); } markTab('mirs'); }
       else if (!quiet && !C.M(S).auto) toast(C.activeVeins(S) >= C.veinCap(S) ? 'MIRS : tous les filons exploitables sont déjà ouverts' : 'MIRS : rien de neuf dans le champ, réessayez plus tard', P.l4);
-    } else if (e.type === 'done') { log('Filon de ' + MINC[e.v.min].name.toLowerCase() + ' épuisé : +' + e.n + ' échantillon' + (e.n > 1 ? 's' : '') + ', +' + fN(e.d) + ' données.'); if (sel === e.v.id) sel = null; markTab('res'); }
+    } else if (e.type === 'sample') { if (!quiet) sampleFx(e.v); }
+    else if (e.type === 'done') { log('Filon de ' + MINC[e.v.min].name.toLowerCase() + ' épuisé : ' + e.n + ' échantillon' + (e.n > 1 ? 's' : '') + ' récolté' + (e.n > 1 ? 's' : '') + ', +' + fN(e.d) + ' données.'); if (sel === e.v.id) sel = null; markTab('res'); }
     else if (e.type === 'buy') { if (!quiet) sfx.buy(); if (S.own[e.i] === e.q) { log('Nouvelle machine sur le terrain : ' + C.MACH[e.i].name + '.'); if (!quiet) toast('Nouvelle machine : ' + C.MACH[e.i].name, P.gold); } }
     else if (e.type === 'upg') { if (!quiet) sfx.buy(); }
     else if (e.type === 'res') { if (!quiet) { sfx.res(); toast('Recherche terminée : ' + e.r.name, P.bl2); } log('Recherche terminée : ' + e.r.name + ' — ' + e.r.desc + '.'); }
@@ -580,13 +592,13 @@ const TABS = {
       h += `<div class="sec">Filons en exploitation</div>`;
       h += act.length ? act.map(v => `<button class="vl ${s && v.id === s.id ? 'sel' : ''}" data-vein="${v.id}">${mimg(v.min)}<div><b class="px">${esc(MINC[v.min].name)}</b> <small>${m.reveal ? 'richesse ×' + nf(C.richOf(v, m), 1) : richWord(C.richOf(v, m))}</small><div class="lb"><u data-u="vl${v.id}" style="background:${MINC[v.min].col}"></u></div></div><small data-u="vt${v.id}"></small></button>`).join('')
         : `<p class="empty">Aucun filon ouvert. Scannez le sol, ou creusez au hasard : on tombe parfois dessus.</p>`;
-      h += `<p class="small" style="margin:8px 4px 0">Chaque filon ouvert accélère toutes les machines tant qu’il est exploité, puis livre des échantillons et des données.</p><div class="sec">Échantillons</div><div class="mg">` +
+      h += `<p class="small" style="margin:8px 4px 0">Chaque filon ouvert accélère toutes les machines et livre des échantillons au fil de son exploitation. Creuser dedans en récolte encore plus vite. À la fin, il rapporte aussi des données.</p><div class="sec">Échantillons</div><div class="mg">` +
         C.MIN.map(x => `<div class="mc" style="border-color:${x.col}55"><div class="mh">${mimg(x.id)}<b data-u="mn${x.id}" style="color:${x.col}"></b></div><div>${esc(x.name)}</div><small>bande ${esc(x.band)}</small><p>${esc(x.why)}</p></div>`).join('') + `</div><p class="small" style="margin:12px 4px 0">Dans la réalité, le spectre de Phobos est sombre, rougi et presque sans bandes : seules de faibles absorptions vers 0,65 µm et 2,8 µm ont été mesurées. MIRS, sur la vraie mission MMX, cherchera ces minéraux entre 0,9 et 3,6 µm pour trancher entre deux origines : astéroïde capturé ou débris d’un impact géant sur Mars.</p>`;
       return h;
     },
     update(el) {
       set(el, 'vc', C.activeVeins(S) + ' / ' + C.veinCap(S));
-      for (const v of S.veins) if (v.found) { const u = el.querySelector(`[data-u="vl${v.id}"]`); if (u) u.style.width = (100 * v.life / v.max) + '%'; set(el, 'vt' + v.id, nf(Math.max(0, v.life), 0) + ' s'); }
+      for (const v of S.veins) if (v.found) { const u = el.querySelector(`[data-u="vl${v.id}"]`); if (u) u.style.width = (100 * v.life / v.max) + '%'; set(el, 'vt' + v.id, nf(Math.max(0, v.life), 0) + ' s · ' + (v.got || 0) + ' éch.'); }
       C.MIN.forEach(x => set(el, 'mn' + x.id, nf(S.min[x.id], 0)));
     },
   },
@@ -821,6 +833,6 @@ function achNext() { const a = achQ.shift(); if (!a) { achBusy = false; return; 
 initCrew();
 renderBG(0, 0);
 showStart();
-window.MMX = { state: () => S, handle: () => handleEvents(true), cat: () => ({ ...cat, box: catBox() }) };
+window.MMX = { state: () => S, handle: () => handleEvents(true), cat: () => ({ ...cat, box: catBox() }), moveCat: x => { cat.x = cat.tx = x; cat.mode = "sit"; cat.t = 30; } };
 requestAnimationFrame(loop);
 }
