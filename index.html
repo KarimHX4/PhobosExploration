@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MMX · Phobos</title>
-<meta name="mmx-build" content="01/12/2026 16:19">
+<meta name="mmx-build" content="01/12/2026 16:25">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -262,7 +262,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
   <p class="lead">L’équipe de la mission MMX se pose sur Phobos avec un objectif fou : extraire toute la lune, tonne après tonne, et la renvoyer vers la Terre. Choisissez qui débarque.</p>
   <div id="resume"></div>
   <div class="chars" id="chars"></div>
-  <p class="small" style="margin:14px 0 0;text-align:right">Version du 01/12/2026 16:19</p>
+  <p class="small" style="margin:14px 0 0;text-align:right">Version du 01/12/2026 16:25</p>
 </div></div>
 
 <div class="modal" id="dlg"><div class="card" style="max-width:560px" id="dlgBody"></div></div>
@@ -270,7 +270,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 <script>/* MMX · Phobos — moteur de jeu (sans DOM) */
 const Core = (() => {
   const PHOBOS = 1.06e13;
-  const BAL = { cost: 1.15, scanCD: 40, scanRange: 0.4, veinLife: 90, hidden: 4, dBase: 0.03, dK: 0.15, dExp: 0.35, veinK: 0.05, veinSamples: 1.5, clickSample: 0.02, prodScale: 0.6, resScale: 1 };
+  const BAL = { cost: 1.15, scanCD: 40, scanRange: 0.6, veinLife: 90, hidden: 4, dBase: 0.03, dK: 0.15, dExp: 0.35, veinK: 0.05, veinSamples: 1.5, clickSample: 0.02, prodScale: 0.6, resScale: 1 };
 
   const CHARS = {
     cassandre: { id: 'cassandre', name: 'Cassandre', role: 'Géologue', branch: 'geo',
@@ -442,7 +442,7 @@ const Core = (() => {
     let r = rnd(s) * tot; for (let i = 0; i < MIN.length; i++) { r -= w[i]; if (r <= 0) return MIN[i].id; } return 'oli';
   }
   function spawn(s, m) {
-    let x, tries = 0; do { x = 0.1 + Math.pow(rnd(s), 1.4) * 0.86; tries++; } while (tries < 20 && s.veins.some(v => Math.abs(v.x - x) < 0.11));
+    let x, tries = 0; do { x = 0.12 + rnd(s) * 0.84; tries++; } while (tries < 20 && s.veins.some(v => Math.abs(v.x - x) < 0.11));
     s.veins.push({ id: s.vid++, x, r: 1.5 + rnd(s) * 2.5, min: pickMin(s, m), found: false, life: 0, max: 0, hide: 50 + rnd(s) * 70, seed: (rnd(s) * 1e6) | 0 });
   }
 

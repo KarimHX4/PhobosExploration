@@ -1,7 +1,7 @@
 /* MMX · Phobos — moteur de jeu (sans DOM) */
 const Core = (() => {
   const PHOBOS = 1.06e13;
-  const BAL = { cost: 1.15, scanCD: 40, scanRange: 0.4, veinLife: 90, hidden: 4, dBase: 0.03, dK: 0.15, dExp: 0.35, veinK: 0.05, veinSamples: 1.5, clickSample: 0.02, prodScale: 0.6, resScale: 1 };
+  const BAL = { cost: 1.15, scanCD: 40, scanRange: 0.6, veinLife: 90, hidden: 4, dBase: 0.03, dK: 0.15, dExp: 0.35, veinK: 0.05, veinSamples: 1.5, clickSample: 0.02, prodScale: 0.6, resScale: 1 };
 
   const CHARS = {
     cassandre: { id: 'cassandre', name: 'Cassandre', role: 'Géologue', branch: 'geo',
@@ -173,7 +173,7 @@ const Core = (() => {
     let r = rnd(s) * tot; for (let i = 0; i < MIN.length; i++) { r -= w[i]; if (r <= 0) return MIN[i].id; } return 'oli';
   }
   function spawn(s, m) {
-    let x, tries = 0; do { x = 0.1 + Math.pow(rnd(s), 1.4) * 0.86; tries++; } while (tries < 20 && s.veins.some(v => Math.abs(v.x - x) < 0.11));
+    let x, tries = 0; do { x = 0.12 + rnd(s) * 0.84; tries++; } while (tries < 20 && s.veins.some(v => Math.abs(v.x - x) < 0.11));
     s.veins.push({ id: s.vid++, x, r: 1.5 + rnd(s) * 2.5, min: pickMin(s, m), found: false, life: 0, max: 0, hide: 50 + rnd(s) * 70, seed: (rnd(s) * 1e6) | 0 });
   }
 
