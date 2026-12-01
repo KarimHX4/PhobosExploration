@@ -1269,12 +1269,17 @@ $('dlg').addEventListener('click', e => {
   const a = b.dataset.d; $('dlg').classList.remove('show');
   if (a === 'new') { try { localStorage.removeItem(KEY); } catch (_) {} S = null; showStart(); }
   else if (a === 'confirmNew') dialog(`<h2>Recommencer la mission ?</h2><p class="small">La partie en cours sera effacée de ce navigateur.</p><div class="row2"><button class="btn pri" data-d="new">Oui, recommencer</button><button class="btn" data-d="close">Annuler</button></div>`);
+  else if (a === 'quit') {
+    save(); clearInterval(holdIv); holdIv = null; S = null; introT = -1; endT = -1; hideCap();
+    $('view').classList.remove('cine'); $('skip').hidden = true; $('pauseOv').hidden = true; $('bPause').setAttribute('aria-pressed', false); $('bPause').textContent = 'Pause';
+    $('ov').innerHTML = ''; $('toasts').innerHTML = ''; document.title = 'MMX · Phobos'; music(false); showStart();
+  }
   else if (a === 'save') { save(); toast('Partie sauvegardée', P.good || P.gold); }
 });
 $('bMenu').onclick = () => dialog(`<h2>Menu</h2><p class="small">La partie se sauvegarde toute seule dans ce navigateur, toutes les 10 secondes. Hors ligne, les machines continuent de creuser (jusqu’à 2 h).</p>
 <p class="small">Astuce : maintenez le doigt ou la souris sur le sol pour creuser en continu. La touche S lance un scan MIRS, la touche P met le jeu en pause.</p>
 <p class="small">MMX (Martian Moons eXploration) est une vraie mission de la JAXA vers Phobos, avec l’instrument MIRS fourni par la France. Miner toute la lune, en revanche, est pure fiction.</p>
-<div class="row2"><button class="btn" data-d="save">Sauvegarder</button><button class="btn" data-d="confirmNew">Nouvelle partie</button><button class="btn pri" data-d="close">Fermer</button></div>`);
+<div class="row2"><button class="btn" data-d="save">Sauvegarder</button><button class="btn" data-d="confirmNew">Nouvelle partie</button><button class="btn" data-d="quit">Quitter le jeu</button><button class="btn pri" data-d="close">Fermer</button></div>`);
 $('bSnd').onclick = e => { AU.on = !AU.on; e.currentTarget.setAttribute('aria-pressed', AU.on); savePrefs(); if (AU.on) { au(); sfx.buy(); } };
 $('bMus').onclick = e => { AU.mus = !AU.mus; e.currentTarget.setAttribute('aria-pressed', AU.mus); savePrefs(); music(AU.mus); };
 $('bSnd').setAttribute('aria-pressed', AU.on); $('bMus').setAttribute('aria-pressed', AU.mus);
