@@ -184,7 +184,7 @@ const Core = (() => {
   function buyMach(s, i, q = 1) { const c = costN(s, i, q); if (q < 1 || c > s.R) return false; s.R -= c; s.own[i] += q; s.ev.push({ type: 'buy', i, q }); return true; }
   function upgCost(s, u) { return u.cost * M(s).upgDisc; }
   function upgAvail(s) { return UPG.filter(u => !s.upg[u.id] && u.vis(s)); }
-  function buyUpg(s, id) { const u = UPG.find(x => x.id === id); if (!u || s.upg[id] || !u.vis(s)) return false; const c = upgCost(s, u); if (c > s.R) return false; s.R -= c; s.upg[id] = 1; s.ev.push({ type: 'upg', u }); return true; }
+  function buyUpg(s, id) { const u = UPG.find(x => x.id === id); if (!u || s.upg[id] || !u.vis(s)) return false; const c = upgCost(s, u); if (c > s.R) return false; s.R -= c; s.upg[id] = 1 + Math.round(s.t); s.ev.push({ type: 'upg', u }); return true; }
   function resCost(s, r) { return r.cost * BAL.resScale * M(s).resDisc[r.br]; }
   function resOpen(s, r) { return !s.res[r.id] && (!r.pre || s.res[r.pre]); }
   function resCan(s, r) { return resOpen(s, r) && s.D >= resCost(s, r) && Object.entries(r.req || {}).every(([k, n]) => s.min[k] >= n); }

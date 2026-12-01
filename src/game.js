@@ -574,12 +574,17 @@ const TABS = {
     },
   },
   upg: {
-    key: () => C.upgAvail(S).map(u => u.id).join(','),
+    key: () => C.upgAvail(S).map(u => u.id).join(',') + '|' + Object.keys(S.upg).length,
     build() {
       const av = C.upgAvail(S).sort((a, b) => C.upgCost(S, a) - C.upgCost(S, b));
-      if (!av.length) return `<p class="empty">Aucune amélioration disponible pour l’instant. Les suivantes arrivent avec plus de machines et plus de tonnes extraites.</p>`;
-      return `<p class="small" style="margin:0 4px 10px">Achetées avec le régolithe. ${Object.keys(S.upg).length} amélioration(s) installée(s).</p>` + av.map(u =>
-        `<div class="row"><img src="${iconFor(u.mi !== undefined ? u.mi : u.id[0])}" alt="" width="40" height="30" style="image-rendering:pixelated;border-radius:6px"><div><div class="nm">${esc(u.name)}</div><div class="ds">${esc(u.desc)}</div></div><button class="buy" data-upg="${u.id}">${fT(C.upgCost(S, u))}</button></div>`).join('');
+      const ico = u => `<img src="${iconFor(u.mi !== undefined ? u.mi : u.id[0])}" alt="" width="40" height="30" style="image-rendering:pixelated;border-radius:6px">`;
+      const done = C.UPG.filter(u => S.upg[u.id]).sort((a, b) => S.upg[b.id] - S.upg[a.id]);
+      let h = av.length ? `<p class="small" style="margin:0 4px 10px">Achetées avec le régolithe.</p>` + av.map(u =>
+        `<div class="row">${ico(u)}<div><div class="nm">${esc(u.name)}</div><div class="ds">${esc(u.desc)}</div></div><button class="buy" data-upg="${u.id}">${fT(C.upgCost(S, u))}</button></div>`).join('')
+        : `<p class="empty">Aucune amélioration disponible pour l’instant. Les suivantes arrivent avec plus de machines et plus de tonnes extraites.</p>`;
+      if (done.length) h += `<div class="sec">Installées · ${done.length}</div>` + done.map(u =>
+        `<div class="row inst">${ico(u)}<div><div class="nm">${esc(u.name)}</div><div class="ds">${esc(u.desc)}</div></div><small>${S.upg[u.id] > 1 ? fShort(S.upg[u.id] - 1) : ''}</small></div>`).join('');
+      return h;
     },
     update(el) { el.querySelectorAll('[data-upg]').forEach(b => { const u = C.UPG.find(x => x.id === b.dataset.upg); b.classList.toggle('ok', C.upgCost(S, u) <= S.R); }); },
   },

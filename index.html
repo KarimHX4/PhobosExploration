@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MMX · Phobos</title>
-<meta name="mmx-build" content="01/12/2026 15:45">
+<meta name="mmx-build" content="01/12/2026 15:47">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -104,6 +104,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 .row .nm em{font-style:normal;color:var(--gold);font:700 15px Nunito,sans-serif}
 .row .ds{font-size:13px;color:var(--mut);line-height:1.35}
 .row.lock{opacity:.55}
+.row.inst{opacity:.75;padding:6px 8px}.row.inst .nm::after{content:' ✓';color:var(--good)}.row.inst small{color:var(--dim);font-size:12px;white-space:nowrap}.row.inst:hover{background:none}
 .buy{min-width:108px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font:700 15px Nunito,sans-serif;font-variant-numeric:tabular-nums;padding:4px 10px;text-align:center;white-space:nowrap}
 .buy small{display:block;font:12px Nunito,sans-serif;color:var(--mut)}
 .buy.ok{border-color:var(--coral);background:#4a3560}
@@ -259,7 +260,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
   <p class="lead">L’équipe de la mission MMX se pose sur Phobos avec un objectif fou : extraire toute la lune, tonne après tonne, et la renvoyer vers la Terre. Choisissez qui débarque.</p>
   <div id="resume"></div>
   <div class="chars" id="chars"></div>
-  <p class="small" style="margin:14px 0 0;text-align:right">Version du 01/12/2026 15:45</p>
+  <p class="small" style="margin:14px 0 0;text-align:right">Version du 01/12/2026 15:47</p>
 </div></div>
 
 <div class="modal" id="dlg"><div class="card" style="max-width:560px" id="dlgBody"></div></div>
@@ -450,7 +451,7 @@ const Core = (() => {
   function buyMach(s, i, q = 1) { const c = costN(s, i, q); if (q < 1 || c > s.R) return false; s.R -= c; s.own[i] += q; s.ev.push({ type: 'buy', i, q }); return true; }
   function upgCost(s, u) { return u.cost * M(s).upgDisc; }
   function upgAvail(s) { return UPG.filter(u => !s.upg[u.id] && u.vis(s)); }
-  function buyUpg(s, id) { const u = UPG.find(x => x.id === id); if (!u || s.upg[id] || !u.vis(s)) return false; const c = upgCost(s, u); if (c > s.R) return false; s.R -= c; s.upg[id] = 1; s.ev.push({ type: 'upg', u }); return true; }
+  function buyUpg(s, id) { const u = UPG.find(x => x.id === id); if (!u || s.upg[id] || !u.vis(s)) return false; const c = upgCost(s, u); if (c > s.R) return false; s.R -= c; s.upg[id] = 1 + Math.round(s.t); s.ev.push({ type: 'upg', u }); return true; }
   function resCost(s, r) { return r.cost * BAL.resScale * M(s).resDisc[r.br]; }
   function resOpen(s, r) { return !s.res[r.id] && (!r.pre || s.res[r.pre]); }
   function resCan(s, r) { return resOpen(s, r) && s.D >= resCost(s, r) && Object.entries(r.req || {}).every(([k, n]) => s.min[k] >= n); }
@@ -1062,12 +1063,17 @@ const TABS = {
     },
   },
   upg: {
-    key: () => C.upgAvail(S).map(u => u.id).join(','),
+    key: () => C.upgAvail(S).map(u => u.id).join(',') + '|' + Object.keys(S.upg).length,
     build() {
       const av = C.upgAvail(S).sort((a, b) => C.upgCost(S, a) - C.upgCost(S, b));
-      if (!av.length) return `<p class="empty">Aucune amélioration disponible pour l’instant. Les suivantes arrivent avec plus de machines et plus de tonnes extraites.</p>`;
-      return `<p class="small" style="margin:0 4px 10px">Achetées avec le régolithe. ${Object.keys(S.upg).length} amélioration(s) installée(s).</p>` + av.map(u =>
-        `<div class="row"><img src="${iconFor(u.mi !== undefined ? u.mi : u.id[0])}" alt="" width="40" height="30" style="image-rendering:pixelated;border-radius:6px"><div><div class="nm">${esc(u.name)}</div><div class="ds">${esc(u.desc)}</div></div><button class="buy" data-upg="${u.id}">${fT(C.upgCost(S, u))}</button></div>`).join('');
+      const ico = u => `<img src="${iconFor(u.mi !== undefined ? u.mi : u.id[0])}" alt="" width="40" height="30" style="image-rendering:pixelated;border-radius:6px">`;
+      const done = C.UPG.filter(u => S.upg[u.id]).sort((a, b) => S.upg[b.id] - S.upg[a.id]);
+      let h = av.length ? `<p class="small" style="margin:0 4px 10px">Achetées avec le régolithe.</p>` + av.map(u =>
+        `<div class="row">${ico(u)}<div><div class="nm">${esc(u.name)}</div><div class="ds">${esc(u.desc)}</div></div><button class="buy" data-upg="${u.id}">${fT(C.upgCost(S, u))}</button></div>`).join('')
+        : `<p class="empty">Aucune amélioration disponible pour l’instant. Les suivantes arrivent avec plus de machines et plus de tonnes extraites.</p>`;
+      if (done.length) h += `<div class="sec">Installées · ${done.length}</div>` + done.map(u =>
+        `<div class="row inst">${ico(u)}<div><div class="nm">${esc(u.name)}</div><div class="ds">${esc(u.desc)}</div></div><small>${S.upg[u.id] > 1 ? fShort(S.upg[u.id] - 1) : ''}</small></div>`).join('');
+      return h;
     },
     update(el) { el.querySelectorAll('[data-upg]').forEach(b => { const u = C.UPG.find(x => x.id === b.dataset.upg); b.classList.toggle('ok', C.upgCost(S, u) <= S.R); }); },
   },
