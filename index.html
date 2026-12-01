@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MMX · Phobos</title>
-<meta name="mmx-build" content="01/12/2026 15:59">
+<meta name="mmx-build" content="01/12/2026 16:04">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -261,7 +261,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
   <p class="lead">L’équipe de la mission MMX se pose sur Phobos avec un objectif fou : extraire toute la lune, tonne après tonne, et la renvoyer vers la Terre. Choisissez qui débarque.</p>
   <div id="resume"></div>
   <div class="chars" id="chars"></div>
-  <p class="small" style="margin:14px 0 0;text-align:right">Version du 01/12/2026 15:59</p>
+  <p class="small" style="margin:14px 0 0;text-align:right">Version du 01/12/2026 16:04</p>
 </div></div>
 
 <div class="modal" id="dlg"><div class="card" style="max-width:560px" id="dlgBody"></div></div>
@@ -535,7 +535,7 @@ const pick = (ramp, v, x, y) => { let i = Math.floor(v) + ((v - Math.floor(v)) >
 const RGB = {}; const rgb = h => RGB[h] || (RGB[h] = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)));
 
 /* ---------- formats ---------- */
-const nf = (x, d) => x.toLocaleString('fr-FR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+const nf = (x, d) => x.toLocaleString('fr-FR', { maximumFractionDigits: d, minimumFractionDigits: d });
 function fmtU(x, units) {
   if (!isFinite(x)) return '∞';
   if (x < 1000) return nf(x, x < 10 ? 1 : 0) + (units[0] ? ' ' + units[0] : '');
@@ -1194,9 +1194,9 @@ function updateHUD() {
   C.MIN.forEach(x => { const b = $('mn-' + x.id).lastChild, v = String(S.min[x.id]); if (b.textContent !== v) b.textContent = v; });
   $('chapName').textContent = 'Chapitre ' + S.chapter + ' · ' + C.CHAP[S.chapter].name;
   const pc = S.M / C.PHOBOS * 100;
-  $('pct').textContent = 'Phobos extrait : ' + (pc >= 100 ? '100 %' : pc < 1e-6 ? 'moins de 0,000001 %' : pc.toLocaleString('fr-FR', { maximumSignificantDigits: 3 }) + ' %');
+  $('pct').textContent = 'Phobos extrait : ' + (pc >= 100 ? '100 %' : pc < 1e-6 ? 'moins de 0,000001 %' : pc.toLocaleString('fr-FR', { maximumSignificantDigits: 3, minimumSignificantDigits: 3 }) + ' %');
   $('progFill').style.width = Math.min(100, S.M / C.PHOBOS * 100) + '%'; $('progM').textContent = fT(S.M);
-  $('progP').textContent = '(' + (pc >= 100 ? '100' : pc < 1e-6 ? '< 0,000001' : pc.toLocaleString('fr-FR', { maximumSignificantDigits: 2 })) + ' %)';
+  $('progP').textContent = '(' + (pc >= 100 ? '100' : pc < 1e-6 ? '< 0,000001' : pc.toLocaleString('fr-FR', { maximumSignificantDigits: 2, minimumSignificantDigits: 2 })) + ' %)';
   const ch = S.chapter, nx = C.CHAP[ch + 1];
   if (nx) { const a0 = C.CHAP[ch].at; $('chapFill').style.width = Math.min(100, (S.M - a0) / (nx.at - a0) * 100) + '%'; $('chapL').textContent = 'Chapitre ' + (ch + 1) + ' « ' + nx.name + ' » à ' + fT(nx.at); }
   else { $('chapFill').style.width = '100%'; $('chapL').textContent = 'Mission accomplie'; }
