@@ -721,10 +721,10 @@ function updateHUD() {
   const ov = $('ov'), live = new Set();
   for (const v of S.veins) if (v.found) {
     live.add('vm' + v.id); let el = document.getElementById('vm' + v.id);
-    if (!el) { el = document.createElement('div'); el.className = 'vm'; el.id = 'vm' + v.id; el.innerHTML = mimg(v.min) + '<span class="lnk"></span><span class="tag"><span class="tx"></span><span class="lb"><i></i></span></span>'; ov.appendChild(el); }
+    if (!el) { el = document.createElement('div'); el.className = 'vm'; el.id = 'vm' + v.id; el.innerHTML = mimg(v.min) + '<span class="tag"><span class="tx"></span><span class="lb"><i></i></span></span>'; ov.appendChild(el); }
     el.style.color = MINC[v.min].col; el.style.setProperty('--vc', MINC[v.min].col); el.style.left = (v.x * 100) + '%'; el.style.top = ((hy(v.x * W) + 9) / H * 100) + '%';
     el.classList.toggle('sel', v.id === sel);
-    const tg = (ov.clientWidth < 520 ? SHORT[v.min] : MINC[v.min].name) + (m.reveal ? ' ×' + nf(C.richOf(v, m), 1) : '');
+    const tg = m.reveal ? '×' + nf(C.richOf(v, m), 1) : '×?';
     const tgEl = el.querySelector('.tx'); if (tgEl.textContent !== tg) tgEl.textContent = tg;
     el.querySelector('.lb i').style.width = (100 * v.life / v.max) + '%';
   }
@@ -739,7 +739,7 @@ function layoutTags(ov) {
   const items = [...ov.querySelectorAll('.vm')].map(el => { const tg = el.querySelector('.tag'); return { el, cx: parseFloat(el.style.left) / 100 * VW, top: parseFloat(el.style.top) / 100 * VH, w: tg.offsetWidth, h: tg.offsetHeight }; }).sort((a, b) => a.cx - b.cx);
   const placed = [], hit = (r) => placed.some(p => r.l < p.r + 4 && r.r > p.l - 4 && r.t < p.b + 3 && r.b > p.t - 3);
   for (const it of items) {
-    const rh = it.h + 6, dys = [26, 26 + rh, 26 + 2 * rh, -it.h - 4, -it.h - 4 - rh, 26 + 3 * rh], dxs = [0, 14, -14, 30, -30, 50, -50, 80, -80, 120, -120];
+    const rh = it.h + 4, dys = [24, 24 + rh, 24 + 2 * rh, 24 + 3 * rh], dxs = [0, 10, -10, 22, -22, 36, -36];
     let best = null;
     for (const dx of dxs) {
       for (const dy of dys) {
@@ -752,8 +752,6 @@ function layoutTags(ov) {
     if (!best) { const dy = Math.min(24, VH - 2 - it.h - it.top), l = Math.min(Math.max(it.cx - it.w / 2, 2), VW - 2 - it.w); best = { dx: l + it.w / 2 - it.cx, dy, r: { l, r: l + it.w, t: it.top + dy, b: it.top + dy + it.h } }; }
     placed.push(best.r);
     it.el.style.setProperty('--dx', best.dx + 'px'); it.el.style.setProperty('--dy', best.dy + 'px'); it.el.style.zIndex = best.dy < 0 ? 11 : 10;
-    const lk = it.el.querySelector('.lnk'), x0 = 12, y0 = best.dy < 0 ? 0 : 22, x1 = 12 + best.dx, y1 = best.dy < 0 ? best.dy + it.h : best.dy, L = Math.hypot(x1 - x0, y1 - y0);
-    lk.style.cssText = `left:${x0}px;top:${y0}px;width:${L}px;transform:rotate(${Math.atan2(y1 - y0, x1 - x0)}rad)`;
   }
 }
 
