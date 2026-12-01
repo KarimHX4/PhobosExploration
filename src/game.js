@@ -129,11 +129,17 @@ const JOUR = {
     'Cent millions de tonnes. Le détecteur refroidi ronronne, le rapport signal sur bruit est superbe.', 'La courbure de l’horizon augmente. Je recalcule la mise au point à chaque lever de Mars.',
     'Le cœur de Phobos renvoie l’infrarouge comme aucun échantillon connu. Fascinant.', 'Mission terminée. Plus rien dans le champ de MIRS, à part Mars.'],
 };
-function log(txt, kind = 'e') { S.log = S.log || []; S.log.unshift({ t: S.t, txt, kind }); if (S.log.length > 120) S.log.length = 120; markTab('log'); }
+function log(txt, kind = 'e') { S.log = S.log || []; S.log.unshift({ t: S.t, txt, kind }); if (S.log.length > 120) S.log.length = 120; if (kind === 'j' || kind === 's') markTab('log'); }
 function toast(txt, col) {
   const el = document.createElement('div'); el.className = 'toast'; el.textContent = txt; if (col) el.style.setProperty('--c', col);
   const box = $('toasts'); box.prepend(el); while (box.children.length > (innerWidth < 600 ? 2 : 3)) box.lastChild.remove();
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 600); }, 3600);
+}
+const seen = { upg: new Set(), res: new Set(), mach: 0 };
+function notifyCheck() {
+  for (const u of C.upgAvail(S)) if (!seen.upg.has(u.id) && C.upgCost(S, u) <= S.R) { seen.upg.add(u.id); markTab('upg'); }
+  for (const r of C.RES) if (!seen.res.has(r.id) && !S.res[r.id] && C.resCan(S, r)) { seen.res.add(r.id); markTab('res'); }
+  const nv = C.MACH.filter((_, i) => C.machVisible(S, i)).length; if (nv > seen.mach) { if (seen.mach) markTab('mach'); seen.mach = nv; }
 }
 function markTab(t) { if (t !== tab) { const b = document.querySelector(`[data-tab="${t}"]`); if (b) b.classList.add('new'); } }
 
@@ -510,10 +516,10 @@ function handleEvents(quiet) {
   for (const e of S.ev) {
     if (e.type === 'scan') {
       if (!quiet) { scanFx = { t: 0, rg: C.scanRange(S) }; sfx.scan(); }
-      if (e.found.length) { sel = e.found[0].id; if (!quiet) { const rv = C.M(S).reveal; toast('MIRS : ' + e.found.length + ' signature' + (e.found.length > 1 ? 's' : '') + ' détectée' + (e.found.length > 1 ? 's' : '') + ' (' + e.found.map(v => MINC[v.min].name.toLowerCase()).join(', ') + ')', P.bl2); setTimeout(sfx.bell, 900); } markTab('mirs'); }
+      if (e.found.length) { sel = e.found[0].id; if (!quiet) { const rv = C.M(S).reveal; toast('MIRS : ' + e.found.length + ' signature' + (e.found.length > 1 ? 's' : '') + ' détectée' + (e.found.length > 1 ? 's' : '') + ' (' + e.found.map(v => MINC[v.min].name.toLowerCase()).join(', ') + ')', P.bl2); setTimeout(sfx.bell, 900); } }
       else if (!quiet && !C.M(S).auto) toast(C.activeVeins(S) >= C.veinCap(S) ? 'MIRS : tous les filons exploitables sont déjà ouverts' : 'MIRS : rien de neuf dans le champ, réessayez plus tard', P.l4);
     } else if (e.type === 'sample') { if (!quiet) sampleFx(e.v); }
-    else if (e.type === 'done') { log('Filon de ' + MINC[e.v.min].name.toLowerCase() + ' épuisé : ' + e.n + ' échantillon' + (e.n > 1 ? 's' : '') + ' récolté' + (e.n > 1 ? 's' : '') + ', +' + fN(e.d) + ' données.'); if (sel === e.v.id) sel = null; markTab('res'); }
+    else if (e.type === 'done') { log('Filon de ' + MINC[e.v.min].name.toLowerCase() + ' épuisé : ' + e.n + ' échantillon' + (e.n > 1 ? 's' : '') + ' récolté' + (e.n > 1 ? 's' : '') + ', +' + fN(e.d) + ' données.'); if (sel === e.v.id) sel = null; }
     else if (e.type === 'buy') { if (!quiet) sfx.buy(); if (S.own[e.i] === e.q) { log('Nouvelle machine sur le terrain : ' + C.MACH[e.i].name + '.'); if (!quiet) toast('Nouvelle machine : ' + C.MACH[e.i].name, P.gold); } }
     else if (e.type === 'upg') { if (!quiet) sfx.buy(); }
     else if (e.type === 'res') { if (!quiet) { sfx.res(); toast('Recherche terminée : ' + e.r.name, P.bl2); } log('Recherche terminée : ' + e.r.name + ' — ' + e.r.desc + '.'); }
@@ -690,6 +696,7 @@ function updateHUD() {
   if (nx) { const a0 = C.CHAP[ch].at; $('chapFill').style.width = Math.min(100, (S.M - a0) / (nx.at - a0) * 100) + '%'; $('chapL').textContent = 'Chapitre ' + (ch + 1) + ' « ' + nx.name + ' » à ' + fT(nx.at); }
   else { $('chapFill').style.width = '100%'; $('chapL').textContent = 'Mission accomplie'; }
   $('achC').textContent = 'Succès ' + C.achCount(S) + ' / ' + C.ACH.length;
+  notifyCheck();
   const b = $('bScan'), mx = C.scanMax(S), cd = S.scanCD;
   b.classList.toggle('wait', cd > 0); b.classList.toggle('auto', m.auto);
   $('scanFill').style.transform = `scaleX(${cd > 0 ? 1 - cd / mx : 1})`;
@@ -785,6 +792,7 @@ function showStart() {
 $('chars').addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (!b) return; const s = C.newState(b.dataset.pick); s.log = []; begin(s, true); });
 function begin(s, fresh) {
   au(); if (AU.mus) music(true);
+  seen.upg.clear(); seen.res.clear(); seen.mach = 0; document.querySelectorAll('[data-tab].new').forEach(b => b.classList.remove('new'));
   S = s; S.log = S.log || []; endT = S.end ? 99 : -1; sel = null; caps.length = parts.length = dents.length = 0; scanFx = null; initCrew(); bgKey = '';
   Object.assign(cat, { x: 70, tx: 70, y: 0, vy: 0, mode: 'sit', t: 3, vis: !S.end, sniff: null, sniffCD: 45, hold: !!S.pebble, pet: 0, perch: 0, after: null, goPerch: false }); introT = -1; hideCap(); $('view').classList.remove('cine'); $('skip').hidden = true;
   if (S.end) for (const id in crew) crew[id].out = false;
