@@ -367,9 +367,11 @@ function catReact(c) {
   else if (c === 6) { cat.hold = true; cat.tx = Math.min(200, crew[S.char].x + 14); cat.mode = 'walk'; sfx.meow(); }
 }
 function sampleFx(v) {
-  const el = document.createElement('div'); el.className = 'ft smp'; el.innerHTML = mimg(v.min) + '+1';
-  el.style.left = (v.x * 100) + '%'; el.style.top = ((hy(v.x * W) + 2) / H * 100) + '%'; el.style.color = MINC[v.min].col; $('ov').appendChild(el); setTimeout(() => el.remove(), 1300);
-  tone(PEN[3] * 2, .2, 'sine', .03);
+  const near = [...$('ov').querySelectorAll('.smp')].filter(e => Math.abs(parseFloat(e.style.left) - v.x * 100) < 6).length;
+  const el = document.createElement('div'); el.className = 'ft smp'; el.innerHTML = mimg(v.min) + '<span>+1 ' + esc(MINC[v.min].name) + '</span>';
+  el.style.left = (v.x * 100) + '%'; el.style.top = ((hy(v.x * W) - 26 - near * 9) / H * 100) + '%'; el.style.color = MINC[v.min].col; $('ov').appendChild(el); setTimeout(() => el.remove(), 2800);
+  tone(PEN[4] * 2, .35, 'sine', .05); tone(PEN[6] * 2, .5, 'sine', .035, .09);
+  const chip = document.getElementById('mn-' + v.min); if (chip) { chip.classList.remove('pop'); void chip.offsetWidth; chip.classList.add('pop'); }
 }
 function petCat() {
   cat.pet = 2.2; cat.mode = 'sit'; cat.idle = 0; cat.tx = cat.x; sfx.purr();
@@ -677,7 +679,8 @@ function updateHUD() {
   const m = C.M(S), p = C.prod(S, m);
   $('sR').textContent = fT(S.R); $('sP').textContent = '+' + fT(p) + '/s';
   $('sD').textContent = fN(S.D); $('sDr').textContent = '+' + fN(C.dRate(S, m)) + ' /s';
-  $('sMin').innerHTML = C.MIN.map(x => `<span class="mn" title="${esc(x.name)}">${mimg(x.id)}${S.min[x.id]}</span>`).join('');
+  if (!$('mn-oli')) $('sMin').innerHTML = C.MIN.map(x => `<span class="mn" id="mn-${x.id}" title="${esc(x.name)}">${mimg(x.id)}<b></b></span>`).join('');
+  C.MIN.forEach(x => { const b = $('mn-' + x.id).lastChild, v = String(S.min[x.id]); if (b.textContent !== v) b.textContent = v; });
   $('chapName').textContent = 'Chapitre ' + S.chapter + ' · ' + C.CHAP[S.chapter].name;
   const pc = S.M / C.PHOBOS * 100;
   $('pct').textContent = 'Phobos extrait : ' + (pc >= 100 ? '100 %' : pc < 1e-6 ? 'moins de 0,000001 %' : pc.toLocaleString('fr-FR', { maximumSignificantDigits: 3 }) + ' %');
