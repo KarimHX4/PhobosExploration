@@ -10,7 +10,35 @@ const SPR = {
 };
 const HELM = { cassandre: 3, robin: 4, karim: 4 };
 const MINC = Object.fromEntries(C.MIN.map(m => [m.id, m]));
-const SHORT = { oli: 'Olivine', pyr: 'Pyroxène', phy: 'Phyllo.', car: 'Carbonés', mar: 'Martien' };
+const MRAMP = { oli: ['#2f4a33', '#5f9a5a', '#8cc47c', '#b9e3a8', '#effbe6'], pyr: ['#4a3a24', '#8a6a3a', '#c79a55', '#e8c27f', '#fff1cf'], phy: ['#2e3470', '#5563b8', '#7c8fe0', '#a9b6f0', '#e6ebff'],
+  car: ['#c4b2da', '#352f5c', '#4f4580', '#7a6fae', '#f3ecff'], mar: ['#5a2418', '#a94a33', '#d9776a', '#f2a593', '#ffe0d6'] };
+const inPoly = (x, y, p) => { let r = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [a, b] = p[i], [c, d] = p[j]; if ((b > y) !== (d > y) && x < (c - a) * (y - b) / (d - b) + a) r = !r; } return r; };
+const MSHAPE = {
+  oli: (x, y) => { const G = [[3.6, 7.6, 2.7], [8, 7.2, 2.6], [5.8, 3.8, 2.5]]; let s = -1; for (const [a, b, r] of G) { const dx = (x - a) / r, dy = (y - b) / r; if (dx * dx + dy * dy < 1) { const l = -(dx + dy) * .7 + .15; s = l > .75 ? 4 : l > .3 ? 3 : l > -.3 ? 2 : 1; } } return s; },
+  pyr: (x, y) => { const T = [[2, 3.5], [5.5, 1.5], [10, 3.5], [6.5, 5.2]], F = [[2, 3.5], [6.5, 5.2], [6.5, 11], [2, 9.4]], Sd = [[6.5, 5.2], [10, 3.5], [10, 9.4], [6.5, 11]]; if (inPoly(x, y, T)) return x < 5 ? 4 : 3; if (inPoly(x, y, F)) return x < 3 ? 3 : 2; if (inPoly(x, y, Sd)) return 1; return -1; },
+  phy: (x, y) => { const T = [[1, 4], [7.5, 2], [11, 3.5], [4.5, 5.6]], F = [[1, 4], [4.5, 5.6], [4.5, 11], [1, 9.4]], Sd = [[4.5, 5.6], [11, 3.5], [11, 9], [4.5, 11]]; if (inPoly(x, y, T)) return 4; const lay = Math.floor(y - (inPoly(x, y, Sd) ? (x - 4.5) * -.32 : 0)) % 2; if (inPoly(x, y, F)) return lay ? 3 : 2; if (inPoly(x, y, Sd)) return lay ? 2 : 1; return -1; },
+  car: (x, y) => { const Pp = [[1.5, 6.5], [3.5, 2.5], [7.5, 1.5], [10.5, 4], [11, 8], [7.5, 11], [3.5, 10.5]]; if (!inPoly(x, y, Pp)) return -1; const fx = Math.floor(x), fy = Math.floor(y); if ((fx === 4 && fy === 4) || (fx === 8 && fy === 7) || (fx === 7 && fy === 3)) return 4; const l = 11 - (x + y) * .6; return l > 3 ? 3 : l > .8 ? 2 : 1; },
+  mar: (x, y) => { const Pp = [[1, 8.5], [3, 3], [7.5, 1.5], [11, 5.5], [9, 11], [4, 11]]; if (!inPoly(x, y, Pp)) return -1; if ((x === 5 && y === 5) || (x === 8 && y === 7) || (x === 4 && y === 8) || (x === 7 && y === 4)) return 0; const l = 10 - (x + y) * .55; return l > 4 ? 4 : l > 2.2 ? 3 : l > .4 ? 2 : 1; },
+};
+const MIMG = {};
+function minImg(id) {
+  if (MIMG[id]) return MIMG[id];
+  const N = 12, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'), f = MSHAPE[id], R = MRAMP[id];
+  const sh = (x, y) => (x < 0 || y < 0 || x >= N || y >= N) ? -1 : f(x + .5, y + .5) >= 0 ? f(x + .5, y + .5) : -1;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const v = sh(x, y); if (v < 0) continue; const e = sh(x + 1, y) < 0 || sh(x - 1, y) < 0 || sh(x, y + 1) < 0 || sh(x, y - 1) < 0; g.fillStyle = R[e ? 0 : v]; g.fillRect(x, y, 1, 1); }
+  return (MIMG[id] = c.toDataURL());
+}
+const mimg = (id, cls = '') => `<img src="${minImg(id)}" alt="" class="${cls}">`;
+let ACHIMG = null;
+function achImg() {
+  if (ACHIMG) return ACHIMG; const c = document.createElement('canvas'); c.width = c.height = 12; const g = c.getContext('2d');
+  const p = (x, y, col) => { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+  for (let y = 0; y < 5; y++) { p(3 + (y > 2 ? 1 : 0), y, '#7c8fe0'); p(8 - (y > 2 ? 1 : 0), y, '#e98d7c'); }
+  for (let y = 4; y < 12; y++) for (let x = 2; x < 10; x++) { const d = Math.hypot(x - 5.5, y - 7.6); if (d < 3.9) p(x, y, d > 3 ? '#a8823f' : (x + y < 11 ? '#fff1cf' : x + y < 14 ? '#f6d79c' : '#e8c27f')); }
+  p(5, 7, '#a8823f'); p(6, 7, '#a8823f'); p(5, 8, '#fff8f6');
+  return (ACHIMG = c.toDataURL());
+}
+const SHORT = { oli: 'Olivine', pyr: 'Pyroxène', phy: 'Phyllo.', car: 'Organique', mar: 'Basalte' };
 const BY = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 const th = (x, y) => (BY[y & 3][x & 3] + .5) / 16;
 const pick = (ramp, v, x, y) => { let i = Math.floor(v) + ((v - Math.floor(v)) > th(x, y) ? 1 : 0); return ramp[Math.max(0, Math.min(ramp.length - 1, i))]; };
@@ -301,7 +329,7 @@ function handleEvents(quiet) {
     else if (e.type === 'buy') { if (!quiet) sfx.buy(); if (S.own[e.i] === e.q) { log('Nouvelle machine sur le terrain : ' + C.MACH[e.i].name + '.'); if (!quiet) toast('Nouvelle machine : ' + C.MACH[e.i].name, P.gold); } }
     else if (e.type === 'upg') { if (!quiet) sfx.buy(); }
     else if (e.type === 'res') { if (!quiet) { sfx.res(); toast('Recherche terminée : ' + e.r.name, P.bl2); } log('Recherche terminée : ' + e.r.name + ' — ' + e.r.desc + '.'); }
-    else if (e.type === 'ach') { if (!quiet) { sfx.ach(); toast('Succès : ' + e.a.name, P.gold); } log('Succès débloqué : ' + e.a.name + ' (' + e.a.desc + ').', 'a'); }
+    else if (e.type === 'ach') { if (!quiet) { sfx.ach(); achShow(e.a); } log('Succès débloqué : ' + e.a.name + ' (' + e.a.desc + ').', 'a'); }
     else if (e.type === 'chapter') { const ch = C.CHAP[e.c]; log('<b>' + esc(C.CHARS[S.char].name) + ' :</b> ' + esc(JOUR[S.char][e.c]), 'j'); if (!quiet) { sfx.chap(); toast('Chapitre ' + e.c + ' · ' + ch.name, P.pink); } }
     else if (e.type === 'end') { endT = 0; save(); if (!quiet) sfx.chap(); }
   }
@@ -359,7 +387,7 @@ const TABS = {
       return `<p class="small" style="margin:0 4px 10px">Payée en données. Certaines recherches demandent aussi des échantillons récoltés dans les filons.</p><div class="rg">` + Object.entries(C.BR).map(([br, nm]) =>
         `<div class="rc"><h3>${nm}</h3><div class="sp">${me.branch === br ? 'Spécialité de ' + esc(me.name) + ' : −40 %' : ''}</div>` + C.RES.filter(r => r.br === br).map(r => {
           const st = S.res[r.id] ? 'done' : C.resOpen(S, r) ? '' : 'lock';
-          const rq = Object.entries(r.req || {}).map(([k, n]) => `<span class="rq" data-rq="${r.id}:${k}:${n}"><i style="background:${MINC[k].col}"></i>${n} ${esc(MINC[k].name.toLowerCase())}</span>`).join('');
+          const rq = Object.entries(r.req || {}).map(([k, n]) => `<span class="rq" data-rq="${r.id}:${k}:${n}">${mimg(k)}${n} ${esc(MINC[k].name.toLowerCase())}</span>`).join('');
           return `<button class="node ${st}" data-res="${r.id}" ${st ? 'tabindex="-1"' : ''}><b>${esc(r.name)}</b><span>${esc(r.desc)}</span>${st === 'done' ? '' : `<div class="cs"><u>${fN(C.resCost(S, r))} données</u>${rq}</div>`}</button>`;
         }).join('') + `</div>`).join('') + `</div>`;
     },
@@ -376,10 +404,10 @@ const TABS = {
       let h = `<div class="mi"><div class="chip">Recharge<b>${nf(C.scanMax(S), 0)} s</b></div><div class="chip">Portée<b>${nf(C.scanRange(S) * 100, 0)} %</b></div><div class="chip">Filons ouverts<b data-u="vc"></b></div><div class="chip">Richesse exacte<b>${m.reveal ? 'oui' : 'non'}</b></div><div class="chip">Balayage auto<b>${m.auto ? 'oui' : 'non'}</b></div></div>`;
       h += `<div class="spec">${specSVG(s, m)}<p>${s ? specText(s, m) : 'Lancez un scan : MIRS compare la lumière infrarouge renvoyée par le sol au spectre moyen de Phobos (en pointillés). Chaque minéral creuse ses propres bandes d’absorption.'}</p></div>`;
       h += `<div class="sec">Filons en exploitation</div>`;
-      h += act.length ? act.map(v => `<button class="vl ${s && v.id === s.id ? 'sel' : ''}" data-vein="${v.id}"><i style="background:${MINC[v.min].col}"></i><div><b class="px">${esc(MINC[v.min].name)}</b> <small>${m.reveal ? 'richesse ×' + nf(C.richOf(v, m), 1) : richWord(C.richOf(v, m))}</small><div class="lb"><u data-u="vl${v.id}" style="background:${MINC[v.min].col}"></u></div></div><small data-u="vt${v.id}"></small></button>`).join('')
+      h += act.length ? act.map(v => `<button class="vl ${s && v.id === s.id ? 'sel' : ''}" data-vein="${v.id}">${mimg(v.min)}<div><b class="px">${esc(MINC[v.min].name)}</b> <small>${m.reveal ? 'richesse ×' + nf(C.richOf(v, m), 1) : richWord(C.richOf(v, m))}</small><div class="lb"><u data-u="vl${v.id}" style="background:${MINC[v.min].col}"></u></div></div><small data-u="vt${v.id}"></small></button>`).join('')
         : `<p class="empty">Aucun filon ouvert. Scannez le sol, ou creusez au hasard : on tombe parfois dessus.</p>`;
       h += `<p class="small" style="margin:8px 4px 0">Chaque filon ouvert accélère toutes les machines tant qu’il est exploité, puis livre des échantillons et des données.</p><div class="sec">Échantillons</div><div class="mg">` +
-        C.MIN.map(x => `<div class="mc" style="border-color:${x.col}55"><b data-u="mn${x.id}" style="color:${x.col}"></b><div>${esc(x.name)}</div><small>bande ${esc(x.band)}</small></div>`).join('') + `</div>`;
+        C.MIN.map(x => `<div class="mc" style="border-color:${x.col}55"><div class="mh">${mimg(x.id)}<b data-u="mn${x.id}" style="color:${x.col}"></b></div><div>${esc(x.name)}</div><small>bande ${esc(x.band)}</small><p>${esc(x.why)}</p></div>`).join('') + `</div><p class="small" style="margin:12px 4px 0">Dans la réalité, le spectre de Phobos est sombre, rougi et presque sans bandes : seules de faibles absorptions vers 0,65 µm et 2,8 µm ont été mesurées. MIRS, sur la vraie mission MMX, cherchera ces minéraux entre 0,9 et 3,6 µm pour trancher entre deux origines : astéroïde capturé ou débris d’un impact géant sur Mars.</p>`;
       return h;
     },
     update(el) {
@@ -401,12 +429,12 @@ const richWord = r => r > 5 ? 'signal très fort' : r > 3.5 ? 'signal fort' : 's
 function set(el, k, v) { const n = el.querySelector(`[data-u="${k}"]`); if (n && n.textContent !== v) n.textContent = v; }
 
 /* spectre infrarouge */
-const BANDS = { oli: [[1.05, .3, .2]], pyr: [[.95, .24, .09], [1.9, .22, .2]], phy: [[2.72, .42, .06], [1.4, .07, .04]], car: [[3.38, .24, .04], [3.48, .17, .035]], mar: [[1.0, .17, .16], [2.0, .13, .26]] };
-const BLBL = { oli: [[1.05, '1,05 µm Fe²⁺']], pyr: [[.95, '0,95'], [1.9, '1,9 µm']], phy: [[2.72, '2,7 µm OH']], car: [[3.42, '3,4 µm C–H']], mar: [[1.0, '1 µm'], [2.0, '2 µm']] };
+const BANDS = { oli: [[1.05, .3, .2]], pyr: [[.95, .24, .09], [1.95, .22, .2]], phy: [[2.8, .4, .06], [1.41, .07, .03]], car: [[3.28, .12, .025], [3.42, .2, .035]], mar: [[.98, .1, .12], [2.0, .08, .25]] };
+const BLBL = { oli: [[1.05, '1,05 µm Fe²⁺']], pyr: [[.95, '0,95'], [1.95, '1,95 µm']], phy: [[2.8, '2,8 µm OH'], [1.41, '1,4']], car: [[3.35, '3,3–3,4 µm C–H']], mar: [[.98, '1 µm'], [2.0, '2 µm']] };
 function specSVG(v, m) {
   const w = 520, h = 204, l0 = .9, l1 = 3.6, X0 = 40, X1 = w - 12, Y0 = 16, Y1 = h - 30;
   const fx = l => X0 + (l - l0) / (l1 - l0) * (X1 - X0), fy = r => Y1 - (r - .02) / .13 * (Y1 - Y0);
-  const base = l => .07 + .04 * (l - l0) / (l1 - l0);
+  const base = l => (.065 + .045 * (l - l0) / (l1 - l0)) * (1 - .02 * Math.exp(-(((l - 2.8) / .06) ** 2) / 2));
   let pa = '', pb = '';
   for (let l = l0; l <= l1 + 1e-9; l += .02) {
     pa += (pa ? 'L' : 'M') + fx(l).toFixed(1) + ' ' + fy(base(l)).toFixed(1);
@@ -444,12 +472,16 @@ function updateHUD() {
   const m = C.M(S), p = C.prod(S, m);
   $('sR').textContent = fT(S.R); $('sP').textContent = '+' + fT(p) + '/s';
   $('sD').textContent = fN(S.D); $('sDr').textContent = '+' + fN(C.dRate(S, m)) + ' /s';
-  $('sMin').innerHTML = C.MIN.map(x => `<span class="mn" title="${esc(x.name)}"><i style="background:${x.col}"></i>${S.min[x.id]}</span>`).join('');
+  $('sMin').innerHTML = C.MIN.map(x => `<span class="mn" title="${esc(x.name)}">${mimg(x.id)}${S.min[x.id]}</span>`).join('');
   $('chapName').textContent = 'Chapitre ' + S.chapter + ' · ' + C.CHAP[S.chapter].name;
   const pc = S.M / C.PHOBOS * 100;
   $('pct').textContent = 'Phobos extrait : ' + (pc >= 100 ? '100 %' : pc < 1e-6 ? 'moins de 0,000001 %' : pc.toLocaleString('fr-FR', { maximumSignificantDigits: 3 }) + ' %');
-  $('progFill').style.width = (prog() * 100) + '%'; $('progM').textContent = fT(S.M);
-  document.querySelectorAll('#pbar .tick').forEach((tk, i) => tk.classList.toggle('on', S.chapter >= i + 1));
+  $('progFill').style.width = Math.min(100, S.M / C.PHOBOS * 100) + '%'; $('progM').textContent = fT(S.M);
+  $('progP').textContent = '(' + (pc >= 100 ? '100' : pc < 1e-6 ? '< 0,000001' : pc.toLocaleString('fr-FR', { maximumSignificantDigits: 2 })) + ' %)';
+  const ch = S.chapter, nx = C.CHAP[ch + 1];
+  if (nx) { const a0 = C.CHAP[ch].at; $('chapFill').style.width = Math.min(100, (S.M - a0) / (nx.at - a0) * 100) + '%'; $('chapL').textContent = 'Chapitre ' + (ch + 1) + ' « ' + nx.name + ' » à ' + fT(nx.at); }
+  else { $('chapFill').style.width = '100%'; $('chapL').textContent = 'Mission accomplie'; }
+  $('achC').textContent = 'Succès ' + C.achCount(S) + ' / ' + C.ACH.length;
   const b = $('bScan'), mx = C.scanMax(S), cd = S.scanCD;
   b.classList.toggle('wait', cd > 0); b.classList.toggle('auto', m.auto);
   $('scanFill').style.transform = `scaleX(${cd > 0 ? 1 - cd / mx : 1})`;
@@ -459,7 +491,7 @@ function updateHUD() {
   const ov = $('ov'), live = new Set();
   for (const v of S.veins) if (v.found) {
     live.add('vm' + v.id); let el = document.getElementById('vm' + v.id);
-    if (!el) { el = document.createElement('div'); el.className = 'vm'; el.id = 'vm' + v.id; el.innerHTML = '<span class="dia"></span><span class="stem"></span><span class="tag"><span class="tx"></span><span class="lb"><i></i></span></span>'; ov.appendChild(el); }
+    if (!el) { el = document.createElement('div'); el.className = 'vm'; el.id = 'vm' + v.id; el.innerHTML = mimg(v.min) + '<span class="stem"></span><span class="tag"><span class="tx"></span><span class="lb"><i></i></span></span>'; ov.appendChild(el); }
     el.style.color = MINC[v.min].col; el.style.setProperty('--vc', MINC[v.min].col); el.style.left = (v.x * 100) + '%'; el.style.top = ((hy(v.x * W) + 9) / H * 100) + '%';
     el.classList.toggle('sel', v.id === sel);
     const tg = (ov.clientWidth < 520 ? SHORT[v.min] : MINC[v.min].name) + (m.reveal ? ' ×' + nf(C.richOf(v, m), 1) : '');
@@ -575,7 +607,11 @@ function showEnd() {
   <div class="row2"><button class="btn pri" data-d="new">Nouvelle mission</button><button class="btn" data-d="close">Contempler Mars</button></div>`);
 }
 // repères de chapitres sur la barre
-$('pbar').insertAdjacentHTML('beforeend', C.CHAP.slice(1, -1).map(c => `<span class="tick" style="left:${(Math.log10(c.at) / Math.log10(C.PHOBOS) * 100).toFixed(2)}%" title="${esc(c.name)}"></span>`).join(''));
+$('achC').onclick = () => { const b = document.querySelector('[data-tab="log"]'); if (b) b.click(); };
+$('achImg').src = achImg();
+const achQ = []; let achBusy = false;
+function achShow(a) { achQ.push(a); if (!achBusy) achNext(); }
+function achNext() { const a = achQ.shift(); if (!a) { achBusy = false; return; } achBusy = true; $('achN').textContent = a.name; $('achD').textContent = a.desc; $('achPop').classList.add('show'); setTimeout(() => { $('achPop').classList.remove('show'); setTimeout(achNext, 500); }, 3200); }
 // logo
 { const g = $('logo').getContext('2d'); X = g; for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const q = ((x - 8) / 7) ** 2 + ((y - 8) / 5.5) ** 2; if (q < 1) px(x, y, q > .8 ? P.ink : pick([P.l6, P.l5, P.l4, P.l3, P.l2], 4 - (x + y) / 6, x, y)); } px(5, 8, P.l6); px(6, 8, P.l6); px(5, 9, P.l5); X = cx; }
 

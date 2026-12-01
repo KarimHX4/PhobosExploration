@@ -29,11 +29,11 @@ const Core = (() => {
   ];
 
   const MIN = [
-    { id: 'oli', name: 'Olivine', band: '1,05 µm', w: 30, col: '#a6d49a' },
-    { id: 'pyr', name: 'Pyroxène', band: '0,95 et 1,9 µm', w: 30, col: '#f6d79c' },
-    { id: 'phy', name: 'Phyllosilicates', band: '2,7 µm (OH)', w: 22, col: '#7c8fe0' },
-    { id: 'car', name: 'Composés carbonés', band: '3,4 µm (C–H)', w: 14, col: '#c4b2da' },
-    { id: 'mar', name: 'Fragment martien', band: '1 et 2 µm, basalte', w: 4, col: '#f2a593' },
+    { id: 'oli', name: 'Olivine', band: '1,05 µm (Fe²⁺)', w: 26, col: '#a6d49a', why: 'Silicate anhydre : une bande large vers 1 µm. Abondante sur Mars, elle soutiendrait l’origine par impact géant.' },
+    { id: 'pyr', name: 'Pyroxène', band: '0,95 et 1,95 µm', w: 26, col: '#e8c27f', why: 'Silicate anhydre à deux bandes, vers 1 et 2 µm. Lui aussi pointe vers de la matière martienne.' },
+    { id: 'phy', name: 'Phyllosilicates', band: '2,8 µm (OH), 1,4 µm', w: 26, col: '#7c8fe0', why: 'Argiles hydratées, comme la saponite riche en fer. Une faible bande vers 2,8 µm est déjà mesurée sur Phobos.' },
+    { id: 'car', name: 'Matière organique', band: '3,28 et 3,42 µm (C–H)', w: 17, col: '#c4b2da', why: 'Liaisons carbone–hydrogène, très discrètes. Attendue si Phobos est un astéroïde primitif capturé.' },
+    { id: 'mar', name: 'Basalte martien', band: '1 et 2 µm, faibles', w: 5, col: '#f2a593', why: 'Roche volcanique de la croûte de Mars, mélange de pyroxène et de feldspath : la trace rare d’un impact sur Mars.' },
   ];
 
   const LV = ['Réglage fin', 'Pièces renforcées', 'Maintenance prédictive', 'Prototype nouvelle génération'];
@@ -60,7 +60,7 @@ const Core = (() => {
     { id: 'g3', br: 'geo', name: 'Échantillonnage fin', desc: 'Échantillons ×2', cost: 250, pre: 'g2', eff: { samples: 2 } },
     { id: 'g4', br: 'geo', name: 'Géomécanique', desc: 'Toutes les machines ×1,5', cost: 1500, pre: 'g3', req: { oli: 8 }, eff: { all: 1.5 } },
     { id: 'g5', br: 'geo', name: 'Fracturation douce', desc: 'Machines ×1,3 ; chaque coup ajoute 2 % de la production par seconde', cost: 6000, pre: 'g4', eff: { clickPct: 0.02, all: 1.3 } },
-    { id: 'g6', br: 'geo', name: 'Régolithe martien', desc: 'Machines ×1,3 ; fragments martiens 3 fois plus fréquents', cost: 2.5e4, pre: 'g5', eff: { mars: 3, all: 1.3 } },
+    { id: 'g6', br: 'geo', name: 'Régolithe martien', desc: 'Machines ×1,3 ; basalte martien 3 fois plus fréquent', cost: 2.5e4, pre: 'g5', eff: { mars: 3, all: 1.3 } },
     { id: 'g7', br: 'geo', name: 'Plans de clivage', desc: 'Toutes les machines ×2', cost: 1.2e5, pre: 'g6', req: { pyr: 15 }, eff: { all: 2 } },
     { id: 'g8', br: 'geo', name: 'Cœur de Phobos', desc: 'Toutes les machines ×3', cost: 1.2e6, pre: 'g7', req: { mar: 4 }, eff: { all: 3 } },
     { id: 'c1', br: 'crew', name: 'Café lyophilisé', desc: 'Toutes les machines ×1,25', cost: 25, eff: { all: 1.25 } },
@@ -97,7 +97,7 @@ const Core = (() => {
     ['a13', 'Nuée', 'Premier essaim de drones', s => s.own[3] >= 1], ['a14', 'Lancement', 'Première catapulte', s => s.own[7] >= 1],
     ['a15', 'Plasma', 'Premier désagrégateur', s => s.own[9] >= 1], ['a16', 'Parc', '100 machines', s => s.own.reduce((a, b) => a + b, 0) >= 100],
     ['a17', 'Zone industrielle', '300 machines', s => s.own.reduce((a, b) => a + b, 0) >= 300],
-    ['a18', 'Souvenir de Mars', 'Trouver un fragment martien', s => s.minTot.mar >= 1],
+    ['a18', 'Souvenir de Mars', 'Trouver du basalte martien', s => s.minTot.mar >= 1],
     ['a19', 'Collection', 'Trouver les 5 minéraux', s => MIN.every(m => s.minTot[m.id] >= 1)],
     ['a20', 'Curieux', '12 recherches', s => Object.keys(s.res).length >= 12], ['a21', 'Encyclopédiste', '24 recherches', s => Object.keys(s.res).length >= 24],
   ].map(([id, name, desc, f]) => ({ id, name, desc, f }));

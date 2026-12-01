@@ -31,7 +31,8 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 .st small{font-size:13px;color:var(--mut);white-space:nowrap}
 .mins{display:flex;gap:6px;align-items:center;padding:6px 10px}
 .mn{display:flex;align-items:center;gap:5px;font:700 15px Nunito,sans-serif;white-space:nowrap}
-.mn i{width:10px;height:10px;transform:rotate(45deg);display:inline-block}
+.mn img,.rq img,.vl img,.mc img,.vm img{image-rendering:pixelated;display:inline-block}
+.mn img{width:24px;height:24px}
 .tools{display:flex;gap:6px}
 .tb{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px;font-size:14px}
 .tb[aria-pressed=false]{color:var(--dim)}
@@ -45,7 +46,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 .vm .tag{font:700 12px/1 Nunito,sans-serif;background:#2e2950f0;border:1px solid currentColor;border-radius:4px;padding:3px 5px 0;white-space:nowrap;display:flex;flex-direction:column;align-items:stretch;gap:2px;transform:translateX(var(--dx,0px))}
 .vm .lb{height:2px;margin:0 -5px;background:#2e2950;overflow:hidden}.vm .lb i{display:block;height:100%;background:currentColor}
 .vm.sel .lb{background:#2e295055}.vm.sel .lb i{background:#2e2950}
-.vm .dia{width:7px;height:7px;background:currentColor;transform:rotate(45deg)}
+.vm img{width:24px;height:24px;margin-bottom:-4px}
 .vm.sel .tag{background:var(--vc);color:#2e2950;border-color:var(--vc)}
 @keyframes bob{50%{transform:rotate(45deg) translate(-2px,-2px)}}
 .ft{position:absolute;font:800 14px Nunito,sans-serif;color:var(--ink);text-shadow:0 1px 0 #2e2950,1px 0 0 #2e2950;transform:translate(-50%,-50%);animation:ft 1.3s ease-out forwards;white-space:nowrap}
@@ -68,6 +69,12 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 .scan.wait{border-color:var(--line);cursor:default}
 .scan.auto{border-color:var(--gold)}
 .prog .bar{position:relative;height:14px;background:var(--panel);border:1px solid var(--line);border-radius:7px;overflow:visible}
+.prog .bar.sub{height:6px;margin-top:6px}.prog .bar.sub i{background:var(--blue2)}
+.achc{background:none;border:0;padding:0;color:var(--gold);font:600 13px Nunito,sans-serif;white-space:nowrap}
+#achPop{position:absolute;left:50%;top:10px;transform:translate(-50%,-140%);transition:transform .45s cubic-bezier(.2,.9,.3,1.2);z-index:15;display:flex;gap:10px;align-items:center;background:#2e2950f2;border:2px solid var(--gold);border-radius:10px;padding:8px 14px 8px 10px;pointer-events:none;max-width:86%}
+#achPop.show{transform:translate(-50%,0)}#achPop img{width:36px;height:36px;image-rendering:pixelated;flex:none}
+#achPop small{display:block;font:600 11px Nunito,sans-serif;color:var(--gold);letter-spacing:.3px}#achPop b{display:block;font:500 18px/1.15 'Pixelify Sans',sans-serif}#achPop span{display:block;font-size:13px;color:var(--mut)}
+@media(max-width:600px){#achPop img{width:26px;height:26px}#achPop b{font-size:15px}#achPop span{font-size:12px}}
 .prog .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:7px;background:linear-gradient(90deg,var(--lilac),var(--coral))}
 .prog .tick{position:absolute;top:-3px;width:2px;height:18px;background:var(--line)}
 .prog .tick.on{background:var(--gold)}
@@ -109,7 +116,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 .node .cs{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:12px;align-items:center}
 .node .cs u{text-decoration:none;font:700 13px Nunito,sans-serif}
 .node .rq{display:inline-flex;align-items:center;gap:4px}
-.node .rq i{width:8px;height:8px;transform:rotate(45deg)}
+.node .rq img{width:24px;height:24px;margin:-4px 0}
 .node .rq.no{color:var(--coral)}
 .node.done{border-color:#5d7a63;background:#2b3a3c}
 .node.done b::after{content:' ✓';color:var(--good)}
@@ -122,9 +129,11 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 .spec{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:8px 8px 4px}
 .spec svg{display:block;width:100%;height:auto}
 .spec p{margin:2px 6px 6px;font-size:13px;color:var(--mut)}
-.vl{width:100%;display:grid;grid-template-columns:12px minmax(0,1fr) 70px;gap:10px;align-items:center;background:none;border:1px solid transparent;border-radius:8px;padding:8px;text-align:left}
+.vl{width:100%;display:grid;grid-template-columns:24px minmax(0,1fr) 70px;gap:10px;align-items:center;background:none;border:1px solid transparent;border-radius:8px;padding:8px;text-align:left}
 .vl:hover,.vl.sel{border-color:var(--line);background:var(--panel2)}
-.vl i{width:10px;height:10px;transform:rotate(45deg)}
+.vl img{width:24px;height:24px}
+.mc .mh{display:flex;align-items:center;gap:8px}.mc img{width:36px;height:36px}
+.mc p{margin:4px 0 0;font-size:12px;color:var(--mut);line-height:1.4}
 .vl .lb{height:5px;background:var(--bg);border-radius:3px;overflow:hidden}.vl .lb u{display:block;height:100%}
 .vl small{color:var(--mut);font-size:12px}
 .mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
@@ -198,12 +207,13 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
         <div id="ov"></div>
         <div class="hudtl"><b id="chapName">Atterrissage</b><span id="pct">Phobos extrait : 0 %</span></div>
         <div id="toasts" aria-live="polite"></div>
+        <div id="achPop" aria-live="polite"><img id="achImg" alt=""><div><small>Succès débloqué</small><b id="achN"></b><span id="achD"></span></div></div>
         <div class="hint" id="hint">Touchez le sol pour creuser</div>
         <div class="pause" id="pauseOv" hidden><b>Pause</b><span>La mission attend votre retour. Rien ne bouge, même hors ligne.</span><button class="btn pri" id="bPlay">Reprendre</button></div>
       </div>
       <div class="ctrl">
         <button class="scan" id="bScan"><span class="fill" id="scanFill"></span><span class="lbl"><span id="scanLbl">Scanner avec MIRS</span><small id="scanSub">Spectromètre infrarouge</small></span></button>
-        <div class="prog"><div class="bar" id="pbar"><i id="progFill"></i></div><div class="pl"><span>Extrait : <b id="progM">0 t</b></span><span>Phobos : <b>10,6 Tt</b></span></div></div>
+        <div class="prog"><div class="pl" style="margin:0 0 5px"><span>Phobos extrait : <b id="progM">0 t</b> <span id="progP"></span></span><span>sur <b>10,6 Tt</b></span></div><div class="bar" id="pbar" title="Échelle linéaire : la vraie part de Phobos déjà extraite"><i id="progFill"></i></div><div class="bar sub"><i id="chapFill"></i></div><div class="pl"><span id="chapL"></span><button class="achc" id="achC"></button></div></div>
       </div>
     </section>
     <section class="panel">
