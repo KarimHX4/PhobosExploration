@@ -117,6 +117,7 @@ const rc = (x, y, w, h, c) => { X.fillStyle = c; X.fillRect(Math.round(x), Math.
 function ln(x0, y0, x1, y1, c) { x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1); let dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1, dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1, e = dx + dy; for (let n = 0; n < 600; n++) { px(x0, y0, c); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } } }
 const prog = () => Math.max(0, Math.min(1, Math.log10(Math.max(1, S ? S.M : 1)) / Math.log10(C.PHOBOS)));
 const LX = 8; // atterrisseur
+const EX = 46, EY = 28; // la Terre (la Lune 2 px plus loin)
 
 function renderBG(p, drop) {
   const img = bgx.createImageData(W, H), d = img.data;
@@ -125,7 +126,9 @@ function renderBG(p, drop) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) put(x, y, pick(sky, y / 118 * 4, x, y));
   let sd = 7; const r = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
   for (let i = 0; i < 110; i++) { const x = (r() * W) | 0, y = (r() * 96) | 0, c = [P.wh, P.pink, P.bl2, '#8f86c9'][i % 4]; put(x, y, c); if (i % 13 === 0) { put(x - 1, y, c); put(x + 1, y, c); put(x, y - 1, c); put(x, y + 1, c); } }
-  for (let y = 13; y <= 19; y++) for (let x = 31; x <= 37; x++) { const q = (x - 34) ** 2 + (y - 16) ** 2; if (q <= 9) put(x, y, q < 3 && x < 34 ? P.wh : (x + y) % 3 ? P.bl : '#a6d49a'); }
+  for (let y = EY - 9; y <= EY + 8; y++) for (let x = EX - 14; x <= EX + 12; x++) put(x, y, pick(sky, y / 118 * 4, x, y));
+  for (let y = EY - 3; y <= EY + 3; y++) for (let x = EX - 3; x <= EX + 3; x++) { const q = (x - EX) ** 2 + (y - EY) ** 2; if (q <= 9) put(x, y, q < 3 && x < EX ? P.wh : (x + y) % 3 ? P.bl : '#a6d49a'); }
+  put(EX + 6, EY - 5, '#e6e1ee'); put(EX + 7, EY - 5, '#cfc8de'); put(EX + 6, EY - 4, '#cfc8de'); put(EX + 7, EY - 4, '#a99fc4');
   const mR = 70, mx = 202, my = 106;
   for (let y = my - mR; y <= my + mR; y++) for (let x = mx - mR; x <= mx + mR; x++) {
     const nx = (x - mx) / mR, ny = (y - my) / mR, q = nx * nx + ny * ny; if (q >= 1) continue; const z = Math.sqrt(1 - q);
@@ -179,7 +182,7 @@ const MD = [
 const SLOTS = [[50, 64, 78, 92, 106, 116], [[42, 120], [60, 168], [96, 210]], [136, 154, 172], [70, 110, 150, 190, 230, 90, 130, 170, 210, 120], [190, 216], [160, 240], [124, 247], [], [180, 230], [146]];
 const CAPS = [6, 3, 3, 10, 2, 2, 2, 1, 2, 1];
 const RAIL = { x: 96, len: 30 };
-function railGeo() { const g = hy(RAIL.x), dx = 34 - RAIL.x, dy = 16 - g, L = Math.hypot(dx, dy); return { x0: RAIL.x, y0: g, ux: dx / L, uy: dy / L }; }
+function railGeo() { const g = hy(RAIL.x), dx = EX - RAIL.x, dy = EY - g, L = Math.hypot(dx, dy); return { x0: RAIL.x, y0: g, ux: dx / L, uy: dy / L }; }
 function drawRail(t) { const r = railGeo(); const x1 = r.x0 + r.ux * RAIL.len, y1 = r.y0 + r.uy * RAIL.len; ln(r.x0, r.y0, x1, y1, P.ink); ln(r.x0 + 2, r.y0, x1 + 2, y1, P.l3); for (let i = 3; i < RAIL.len; i += 4) { px(r.x0 + r.ux * i + 1, r.y0 + r.uy * i, Math.floor(t * 6 - i / 4) % 3 === 0 ? P.wh : P.gold); } ln(r.x0 + 1, r.y0, r.x0 + 6, r.y0, P.ink); ln(r.x0 + r.ux * 14 + 1, r.y0 + r.uy * 14, r.x0 + r.ux * 14 + 6, r.y0, P.ink); }
 
 /* entités animées */
@@ -240,9 +243,9 @@ function draw(t, dt) {
   capT -= dt; if (S.M > 50 && capT <= 0 && endT < 0) { launchCap(LX + 10, hy(LX + 10) - 21, false); capT = 22; }
   if (S.own[7] && endT < 0) { catT -= dt; if (catT <= 0) { const r = railGeo(); launchCap(r.x0, r.y0, true); catT = Math.max(.7, 4 / Math.log2(S.own[7] + 1)); } }
   for (let i = caps.length - 1; i >= 0; i--) {
-    const c = caps[i]; c.t += dt; const u = c.t / c.dur; if (u >= 1) { caps.splice(i, 1); if (Math.random() < .5) px(34, 16, P.wh); continue; }
-    let x, y; if (c.rail) { const r = railGeo(), L = Math.hypot(34 - r.x0, 16 - r.y0) * u * u; x = r.x0 + r.ux * L; y = r.y0 + r.uy * L; }
-    else { const cxp = c.x0 + 6, cyp = c.y0 - 60, a = 1 - u; x = a * a * c.x0 + 2 * a * u * cxp + u * u * 34; y = a * a * c.y0 + 2 * a * u * cyp + u * u * 16; }
+    const c = caps[i]; c.t += dt; const u = c.t / c.dur; if (u >= 1) { caps.splice(i, 1); if (Math.random() < .5) px(EX, EY, P.wh); continue; }
+    let x, y; if (c.rail) { const r = railGeo(), L = Math.hypot(EX - r.x0, EY - r.y0) * u * u; x = r.x0 + r.ux * L; y = r.y0 + r.uy * L; }
+    else { const cxp = c.x0 + 6, cyp = c.y0 - 60, a = 1 - u; x = a * a * c.x0 + 2 * a * u * cxp + u * u * EX; y = a * a * c.y0 + 2 * a * u * cyp + u * u * EY; }
     const s = u > .85 ? 0 : 1; rc(x, y, 1 + s, 2 + s, P.wh); px(x, y + 2 + s, Math.floor(t * 20) % 2 ? P.m2 : P.gold); if (u < .9) px(x - (c.rail ? -1 : 0), y + 4, P.l3);
   }
   // marqueurs de visée et d'impact

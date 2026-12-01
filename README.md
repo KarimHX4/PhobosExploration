@@ -6,7 +6,7 @@ Jeu incrémental 2D, chill, en pixel art pastel : débarquez sur Phobos avec la 
 
 ## Le jeu
 
-- Choisissez votre équipier : **Cassandre** (géologue), **Robin** (scientifique) ou **Karim** (ingénieur optique). Chacun a ses bonus et sa branche de recherche favorite.
+- Choisissez votre équipier : **Cassandre** (géologue), **Robin** (scientifique) ou **Karim** (ingénieur). Chacun a ses bonus et sa branche de recherche favorite.
 - Touchez le sol pour creuser (maintenir pour creuser en continu).
 - Achetez 10 machines, de la foreuse portative au désagrégateur à plasma, et leurs améliorations.
 - Utilisez **MIRS**, le spectromètre infrarouge, pour repérer les filons : ils accélèrent toutes les machines et livrent des échantillons (olivine, pyroxène, phyllosilicates, composés carbonés, fragments martiens).

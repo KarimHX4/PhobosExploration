@@ -8,9 +8,9 @@ const Core = (() => {
       pitch: 'Fougueuse et intrépide, elle lit la roche comme un livre ouvert.',
       perks: ['Coups de pioche ×2', 'Filons 25 % plus riches', 'Échantillons ×2', 'Recherche Géologie −40 %'] },
     robin: { id: 'robin', name: 'Robin', role: 'Scientifique', branch: 'crew',
-      pitch: 'Grand, chauve et extraverti : il fait tourner l’équipe et la science à plein régime.',
+      pitch: 'Grand, plein de ressources et extraverti : il fait tourner l’équipe et la science à plein régime.',
       perks: ['Données ×1,25', 'Machines +5 %', 'Filons exploités 25 % plus longtemps', 'Recherche Équipage −40 %'] },
-    karim: { id: 'karim', name: 'Karim', role: 'Ingénieur optique', branch: 'opt',
+    karim: { id: 'karim', name: 'Karim', role: 'Ingénieur', branch: 'opt',
       pitch: 'Méticuleux, nœud papillon toujours droit : il a calibré MIRS lui-même.',
       perks: ['Recharge de MIRS −30 %', 'Portée du scan +40 %', 'Améliorations −20 %', 'Recherche Optique −40 %'] },
   };
