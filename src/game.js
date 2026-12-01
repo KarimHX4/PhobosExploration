@@ -503,7 +503,7 @@ function handleEvents(quiet) {
     else if (e.type === 'buy') { if (!quiet) sfx.buy(); if (S.own[e.i] === e.q) { log('Nouvelle machine sur le terrain : ' + C.MACH[e.i].name + '.'); if (!quiet) toast('Nouvelle machine : ' + C.MACH[e.i].name, P.gold); } }
     else if (e.type === 'upg') { if (!quiet) sfx.buy(); }
     else if (e.type === 'res') { if (!quiet) { sfx.res(); toast('Recherche terminée : ' + e.r.name, P.bl2); } log('Recherche terminée : ' + e.r.name + ' — ' + e.r.desc + '.'); }
-    else if (e.type === 'ach') { if (!quiet) { sfx.ach(); achShow(e.a); } log('Succès débloqué : ' + e.a.name + ' (' + e.a.desc + ').', 'a'); }
+    else if (e.type === 'ach') { if (!quiet) { sfx.ach(); achShow(e.a); } log('Succès débloqué : ' + e.a.name + ' (' + e.a.desc + ').', 'a'); markTab('ach'); }
     else if (e.type === 'chapter') { const ch = C.CHAP[e.c]; if (STORY[e.c]) log(STORY[e.c], 's'); log('<b>' + esc(C.CHARS[S.char].name) + ' :</b> ' + esc(JOUR[S.char][e.c]), 'j'); if (e.c >= 6) S.pebble = true; if (!quiet && e.c < 7) { sfx.chap(); caption('Chapitre ' + e.c + ' · ' + ch.name, STORY[e.c], 10); catReact(e.c); } }
     else if (e.type === 'end') { endT = 0; outBaseY = Math.round(hy(LX + 10)); log(OUTRO.map(o => o[1]).join(' '), 's'); save(); if (!quiet) sfx.chap(); }
   }
@@ -590,14 +590,33 @@ const TABS = {
       C.MIN.forEach(x => set(el, 'mn' + x.id, nf(S.min[x.id], 0)));
     },
   },
-  log: {
-    key: () => (S.log ? S.log.length + ':' + (S.log[0] && S.log[0].t) : 0) + ':' + C.achCount(S),
+  ach: {
+    key: () => C.achCount(S) + ':' + C.ACH.length,
     build() {
-      return `<div class="sec" style="margin-top:0">Journal de bord</div><ul class="log">${(S.log || []).map(l => `<li class="${l.kind}"><time>${fShort(l.t)}</time><span>${l.kind === 'j' ? l.txt : esc(l.txt)}</span></li>`).join('')}</ul>` +
-        `<div class="sec">Succès · ${C.achCount(S)} / ${C.ACH.length}</div><div class="ag">${C.ACH.map(a => `<div class="ac ${S.ach[a.id] ? 'on' : ''}"><b>${esc(a.name)}</b>${esc(a.desc)}</div>`).join('')}</div>`;
+      const n = C.achCount(S), N = C.ACH.length, done = C.ACH.filter(a => S.ach[a.id]), todo = C.ACH.filter(a => !S.ach[a.id]);
+      const card = a => { const on = !!S.ach[a.id], pr = ACHP[a.id]; return `<div class="ac ${on ? 'on' : ''}"><img src="${achImg()}" alt=""><div><b>${esc(a.name)}</b><span>${esc(a.desc)}</span>${!on && pr ? `<div class="ab"><i data-ap="${a.id}"></i></div><small data-at="${a.id}"></small>` : ''}</div></div>`; };
+      return `<div class="ahd"><b>${n} / ${N}</b><div class="ab"><i style="width:${n / N * 100}%"></i></div></div>` +
+        (todo.length ? `<div class="sec" style="margin-top:0">À débloquer</div><div class="ag">${todo.map(card).join('')}</div>` : '') +
+        (done.length ? `<div class="sec">Débloqués</div><div class="ag">${done.map(card).join('')}</div>` : '');
+    },
+    update(el) {
+      for (const [id, f] of Object.entries(ACHP)) { const i = el.querySelector(`[data-ap="${id}"]`); if (!i) continue; const [v, goal, fmt] = f(); i.style.width = Math.min(100, v / goal * 100) + '%'; const tx = (fmt || (x => nf(x, 0)))(Math.min(v, goal)) + ' / ' + (fmt || (x => nf(x, 0)))(goal); const sm = el.querySelector(`[data-at="${id}"]`); if (sm.textContent !== tx) sm.textContent = tx; }
+    },
+  },
+  log: {
+    key: () => (S.log ? S.log.length + ':' + (S.log[0] && S.log[0].t) : 0),
+    build() {
+      return `<div class="sec" style="margin-top:0">Journal de bord</div><ul class="log">${(S.log || []).map(l => `<li class="${l.kind}"><time>${fShort(l.t)}</time><span>${l.kind === 'j' ? l.txt : esc(l.txt)}</span></li>`).join('')}</ul>`;
     },
     update() {},
   },
+};
+const totOwn = () => S.own.reduce((a, b) => a + b, 0);
+const ACHP = {
+  a1: () => [S.M, 10, fT], a2: () => [S.M, 1e3, fT], a3: () => [S.M, 1e5, fT], a4: () => [S.M, 1e7, fT], a5: () => [S.M, 1e9, fT], a6: () => [S.M, 1e11, fT],
+  a7: () => [S.clicks, 100], a8: () => [S.clicks, 1000], a9: () => [S.scans, 10], a10: () => [S.scans, 50], a11: () => [S.veinsDone, 10], a12: () => [S.veinsDone, 50],
+  a16: () => [totOwn(), 100], a17: () => [totOwn(), 300], a19: () => [C.MIN.filter(m => S.minTot[m.id] >= 1).length, 5],
+  a20: () => [Object.keys(S.res).length, 12], a21: () => [Object.keys(S.res).length, 24], a22: () => [S.pets || 0, 10],
 };
 const richWord = r => r > 5 ? 'signal très fort' : r > 3.5 ? 'signal fort' : 'signal moyen';
 function set(el, k, v) { const n = el.querySelector(`[data-u="${k}"]`); if (n && n.textContent !== v) n.textContent = v; }
@@ -775,7 +794,7 @@ $('dlg').addEventListener('click', e => {
 $('bMenu').onclick = () => dialog(`<h2>Menu</h2><p class="small">La partie se sauvegarde toute seule dans ce navigateur, toutes les 10 secondes. Hors ligne, les machines continuent de creuser (jusqu’à 2 h).</p>
 <p class="small">Astuce : maintenez le doigt ou la souris sur le sol pour creuser en continu. La touche S lance un scan MIRS, la touche P met le jeu en pause.</p>
 <p class="small">MMX (Martian Moons eXploration) est une vraie mission de la JAXA vers Phobos, avec l’instrument MIRS fourni par la France. Miner toute la lune, en revanche, est pure fiction.</p>
-<div class="row2"><button class="btn" data-d="save">Sauvegarder</button><button class="btn" data-d="confirmNew">Nouvelle partie</button><button class="btn pri" data-d="close">Reprendre</button></div>`);
+<div class="row2"><button class="btn" data-d="save">Sauvegarder</button><button class="btn" data-d="confirmNew">Nouvelle partie</button><button class="btn pri" data-d="close">Fermer</button></div>`);
 $('bSnd').onclick = e => { AU.on = !AU.on; e.currentTarget.setAttribute('aria-pressed', AU.on); savePrefs(); if (AU.on) { au(); sfx.buy(); } };
 $('bMus').onclick = e => { AU.mus = !AU.mus; e.currentTarget.setAttribute('aria-pressed', AU.mus); savePrefs(); music(AU.mus); };
 $('bSnd').setAttribute('aria-pressed', AU.on); $('bMus').setAttribute('aria-pressed', AU.mus);
@@ -786,7 +805,7 @@ function showEnd() {
   <div class="row2"><button class="btn pri" data-d="new">Nouvelle mission</button><button class="btn" data-d="close">Contempler Mars</button></div>`);
 }
 // repères de chapitres sur la barre
-$('achC').onclick = () => { const b = document.querySelector('[data-tab="log"]'); if (b) b.click(); };
+$('achC').onclick = () => { const b = document.querySelector('[data-tab="ach"]'); if (b) b.click(); };
 $('achImg').src = achImg();
 const achQ = []; let achBusy = false;
 function achShow(a) { achQ.push(a); if (!achBusy) achNext(); }
