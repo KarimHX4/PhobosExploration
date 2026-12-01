@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MMX · Phobos</title>
-<meta name="mmx-build" content="01/12/2026 15:47">
+<meta name="mmx-build" content="01/12/2026 15:58">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -42,12 +42,11 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 .view{position:relative;isolation:isolate;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:#2e2950;border:1px solid var(--line);touch-action:manipulation;user-select:none;-webkit-user-select:none;cursor:crosshair}
 .view canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
 #ov{position:absolute;inset:0;pointer-events:none}
-.vm{position:absolute;transform:translate(-50%,0);display:flex;flex-direction:column;align-items:center;gap:2px}
-.vm .stem{width:1px;height:calc(3px + var(--row,0) * var(--rh,21px));background:currentColor;opacity:.7}
-.vm .tag{font:700 12px/1 Nunito,sans-serif;background:#2e2950f0;border:1px solid currentColor;border-radius:4px;padding:3px 5px 0;white-space:nowrap;display:flex;flex-direction:column;align-items:stretch;gap:2px;transform:translateX(var(--dx,0px))}
+.vm{position:absolute;transform:translate(-50%,0);width:24px;height:24px}
+.vm .tag{font:700 12px/1 Nunito,sans-serif;background:#2e2950f0;border:1px solid currentColor;border-radius:4px;padding:3px 5px 0;white-space:nowrap;display:flex;flex-direction:column;align-items:stretch;gap:2px;position:absolute;left:50%;top:0;transform:translate(calc(-50% + var(--dx,0px)),var(--dy,24px))}
 .vm .lb{height:2px;margin:0 -5px;background:#2e2950;overflow:hidden}.vm .lb i{display:block;height:100%;background:currentColor}
 .vm.sel .lb{background:#2e295055}.vm.sel .lb i{background:#2e2950}
-.vm img{width:24px;height:24px;margin-bottom:-4px}
+.vm img{width:24px;height:24px;display:block}
 .vm.sel .tag{background:var(--vc);color:#2e2950;border-color:var(--vc)}
 @keyframes bob{50%{transform:rotate(45deg) translate(-2px,-2px)}}
 .ft{position:absolute;font:800 14px Nunito,sans-serif;color:var(--ink);text-shadow:0 1px 0 #2e2950,1px 0 0 #2e2950;transform:translate(-50%,-50%);animation:ft 1.3s ease-out forwards;white-space:nowrap}
@@ -260,7 +259,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
   <p class="lead">L’équipe de la mission MMX se pose sur Phobos avec un objectif fou : extraire toute la lune, tonne après tonne, et la renvoyer vers la Terre. Choisissez qui débarque.</p>
   <div id="resume"></div>
   <div class="chars" id="chars"></div>
-  <p class="small" style="margin:14px 0 0;text-align:right">Version du 01/12/2026 15:47</p>
+  <p class="small" style="margin:14px 0 0;text-align:right">Version du 01/12/2026 15:58</p>
 </div></div>
 
 <div class="modal" id="dlg"><div class="card" style="max-width:560px" id="dlgBody"></div></div>
@@ -1209,7 +1208,7 @@ function updateHUD() {
   const ov = $('ov'), live = new Set();
   for (const v of S.veins) if (v.found) {
     live.add('vm' + v.id); let el = document.getElementById('vm' + v.id);
-    if (!el) { el = document.createElement('div'); el.className = 'vm'; el.id = 'vm' + v.id; el.innerHTML = mimg(v.min) + '<span class="stem"></span><span class="tag"><span class="tx"></span><span class="lb"><i></i></span></span>'; ov.appendChild(el); }
+    if (!el) { el = document.createElement('div'); el.className = 'vm'; el.id = 'vm' + v.id; el.innerHTML = mimg(v.min) + '<span class="tag"><span class="tx"></span><span class="lb"><i></i></span></span>'; ov.appendChild(el); }
     el.style.color = MINC[v.min].col; el.style.setProperty('--vc', MINC[v.min].col); el.style.left = (v.x * 100) + '%'; el.style.top = ((hy(v.x * W) + 9) / H * 100) + '%';
     el.classList.toggle('sel', v.id === sel);
     const tg = (ov.clientWidth < 520 ? SHORT[v.min] : MINC[v.min].name) + (m.reveal ? ' ×' + nf(C.richOf(v, m), 1) : '');
@@ -1225,21 +1224,21 @@ function updateHUD() {
 function layoutTags(ov) {
   const VW = ov.clientWidth, VH = ov.clientHeight; if (!VW) return;
   const items = [...ov.querySelectorAll('.vm')].map(el => { const tg = el.querySelector('.tag'); return { el, cx: parseFloat(el.style.left) / 100 * VW, top: parseFloat(el.style.top) / 100 * VH, w: tg.offsetWidth, h: tg.offsetHeight }; }).sort((a, b) => a.cx - b.cx);
-  const rows = [];
+  const placed = [], hit = (r) => placed.some(p => r.l < p.r + 4 && r.r > p.l - 4 && r.t < p.b + 3 && r.b > p.t - 3);
   for (const it of items) {
-    const rh = it.h + 4, maxR = Math.max(1, Math.floor((VH - it.top - 14 - it.h) / rh) + 1);
-    const l0 = Math.min(Math.max(it.cx - it.w / 2, 4), VW - 4 - it.w);
+    const rh = it.h + 4, dys = [24, 24 + rh, 24 + 2 * rh, -it.h - 2, -it.h - 2 - rh, 24 + 3 * rh], dxs = [0, 22, -22, 44, -44, 70, -70, 100, -100, 140, -140];
     let best = null;
-    for (let r = 0; r < maxR; r++) {
-      const l = Math.max(l0, (rows[r] ?? -1e9) + 6), sh = l - l0;
-      if (l + it.w > VW - 4) continue;
-      if (sh <= 60) { best = { r, l }; break; }
-      if (!best || sh < best.l - l0) best = { r, l };
+    for (const dy of dys) {
+      for (const dx of dxs) {
+        const l = it.cx + dx - it.w / 2, t = it.top + dy, r = { l, r: l + it.w, t, b: t + it.h };
+        if (r.l < 2 || r.r > VW - 2 || r.t < 2 || r.b > VH - 2 || hit(r)) continue;
+        best = { dx, dy, r }; break;
+      }
+      if (best) break;
     }
-    if (!best) best = { r: 0, l: l0 };
-    rows[best.r] = best.l + it.w;
-    it.el.style.setProperty('--row', best.r); it.el.style.setProperty('--rh', rh + 'px');
-    it.el.style.setProperty('--dx', (best.l + it.w / 2 - it.cx) + 'px'); it.el.style.zIndex = 10 - best.r;
+    if (!best) { const dy = Math.min(24, VH - 2 - it.h - it.top), l = Math.min(Math.max(it.cx - it.w / 2, 2), VW - 2 - it.w); best = { dx: l + it.w / 2 - it.cx, dy, r: { l, r: l + it.w, t: it.top + dy, b: it.top + dy + it.h } }; }
+    placed.push(best.r);
+    it.el.style.setProperty('--dx', best.dx + 'px'); it.el.style.setProperty('--dy', best.dy + 'px'); it.el.style.zIndex = best.dy < 0 ? 11 : 10;
   }
 }
 

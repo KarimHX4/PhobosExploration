@@ -720,7 +720,7 @@ function updateHUD() {
   const ov = $('ov'), live = new Set();
   for (const v of S.veins) if (v.found) {
     live.add('vm' + v.id); let el = document.getElementById('vm' + v.id);
-    if (!el) { el = document.createElement('div'); el.className = 'vm'; el.id = 'vm' + v.id; el.innerHTML = mimg(v.min) + '<span class="stem"></span><span class="tag"><span class="tx"></span><span class="lb"><i></i></span></span>'; ov.appendChild(el); }
+    if (!el) { el = document.createElement('div'); el.className = 'vm'; el.id = 'vm' + v.id; el.innerHTML = mimg(v.min) + '<span class="tag"><span class="tx"></span><span class="lb"><i></i></span></span>'; ov.appendChild(el); }
     el.style.color = MINC[v.min].col; el.style.setProperty('--vc', MINC[v.min].col); el.style.left = (v.x * 100) + '%'; el.style.top = ((hy(v.x * W) + 9) / H * 100) + '%';
     el.classList.toggle('sel', v.id === sel);
     const tg = (ov.clientWidth < 520 ? SHORT[v.min] : MINC[v.min].name) + (m.reveal ? ' ×' + nf(C.richOf(v, m), 1) : '');
@@ -736,21 +736,21 @@ function updateHUD() {
 function layoutTags(ov) {
   const VW = ov.clientWidth, VH = ov.clientHeight; if (!VW) return;
   const items = [...ov.querySelectorAll('.vm')].map(el => { const tg = el.querySelector('.tag'); return { el, cx: parseFloat(el.style.left) / 100 * VW, top: parseFloat(el.style.top) / 100 * VH, w: tg.offsetWidth, h: tg.offsetHeight }; }).sort((a, b) => a.cx - b.cx);
-  const rows = [];
+  const placed = [], hit = (r) => placed.some(p => r.l < p.r + 4 && r.r > p.l - 4 && r.t < p.b + 3 && r.b > p.t - 3);
   for (const it of items) {
-    const rh = it.h + 4, maxR = Math.max(1, Math.floor((VH - it.top - 14 - it.h) / rh) + 1);
-    const l0 = Math.min(Math.max(it.cx - it.w / 2, 4), VW - 4 - it.w);
+    const rh = it.h + 4, dys = [24, 24 + rh, 24 + 2 * rh, -it.h - 2, -it.h - 2 - rh, 24 + 3 * rh], dxs = [0, 22, -22, 44, -44, 70, -70, 100, -100, 140, -140];
     let best = null;
-    for (let r = 0; r < maxR; r++) {
-      const l = Math.max(l0, (rows[r] ?? -1e9) + 6), sh = l - l0;
-      if (l + it.w > VW - 4) continue;
-      if (sh <= 60) { best = { r, l }; break; }
-      if (!best || sh < best.l - l0) best = { r, l };
+    for (const dy of dys) {
+      for (const dx of dxs) {
+        const l = it.cx + dx - it.w / 2, t = it.top + dy, r = { l, r: l + it.w, t, b: t + it.h };
+        if (r.l < 2 || r.r > VW - 2 || r.t < 2 || r.b > VH - 2 || hit(r)) continue;
+        best = { dx, dy, r }; break;
+      }
+      if (best) break;
     }
-    if (!best) best = { r: 0, l: l0 };
-    rows[best.r] = best.l + it.w;
-    it.el.style.setProperty('--row', best.r); it.el.style.setProperty('--rh', rh + 'px');
-    it.el.style.setProperty('--dx', (best.l + it.w / 2 - it.cx) + 'px'); it.el.style.zIndex = 10 - best.r;
+    if (!best) { const dy = Math.min(24, VH - 2 - it.h - it.top), l = Math.min(Math.max(it.cx - it.w / 2, 2), VW - 2 - it.w); best = { dx: l + it.w / 2 - it.cx, dy, r: { l, r: l + it.w, t: it.top + dy, b: it.top + dy + it.h } }; }
+    placed.push(best.r);
+    it.el.style.setProperty('--dx', best.dx + 'px'); it.el.style.setProperty('--dy', best.dy + 'px'); it.el.style.zIndex = best.dy < 0 ? 11 : 10;
   }
 }
 
