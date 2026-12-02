@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MMX · Phobos</title>
-<meta name="mmx-build" content="02/12/2026 14:16">
+<meta name="mmx-build" content="02/12/2026 14:19">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -243,7 +243,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
   <header class="top">
     <div class="brand"><canvas id="logo" width="16" height="16"></canvas><div><b>MMX</b><span>Mission Phobos</span></div></div>
     <div class="stats">
-      <div class="st"><span class="k">Régolithe en stock</span><b id="sR">0 t</b><small id="sP">0 t/s</small><small id="sPk" class="pk" hidden></small></div>
+      <div class="st"><span class="k">Régolithe en stock</span><b id="sR">0 t</b><small id="sP">0 t/s</small></div>
       <div class="st"><span class="k">Données</span><b id="sD">0</b><small id="sDr">0 /s</small></div>
       <div class="st mins" id="sMin" aria-label="Échantillons de minéraux"></div>
     </div>
@@ -293,7 +293,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
   <div id="resume"></div>
   <div class="chars" id="chars"></div>
   <div id="hist"></div>
-  <p class="small" style="margin:14px 0 0;text-align:right">Version du 02/12/2026 14:16</p>
+  <p class="small" style="margin:14px 0 0;text-align:right">Version du 02/12/2026 14:19</p>
 </div></div>
 
 <div class="modal" id="dlg"><div class="card" style="max-width:560px" id="dlgBody"></div></div>
@@ -1281,9 +1281,7 @@ function updateHUD() {
   const m = C.M(S), p = C.prod(S, m);
   const dr = digRate(), tot = p + dr.me + dr.team;
   $('sR').textContent = fT(S.R); $('sP').textContent = '+' + fT(tot) + '/s';
-  const pk = $('sPk'), share = tot > 0 ? (dr.me + dr.team) / tot * 100 : 0;
-  $('sP').classList.toggle('dig', share >= 1);
-  if (dr.me + dr.team > 0) { pk.hidden = false; pk.textContent = 'dont pioche : ' + (dr.me > 0 ? 'vous +' + fT(dr.me) + '/s' : '') + (dr.me > 0 && dr.team > 0 ? ' · ' : '') + (dr.team > 0 ? 'équipe +' + fT(dr.team) + '/s' : '') + ' (' + (share < 1 ? '< 1' : nf(share, 0)) + ' %)'; } else pk.hidden = true;
+
   $('sD').textContent = fN(S.D); $('sDr').textContent = '+' + fN(C.dRate(S, m)) + ' /s';
   if (!$('mn-oli')) $('sMin').innerHTML = C.MIN.map(x => `<span class="mn" id="mn-${x.id}" title="${esc(x.name)}">${mimg(x.id)}<b></b></span>`).join('');
   C.MIN.forEach(x => { const b = $('mn-' + x.id).lastChild, v = String(S.min[x.id]); if (b.textContent !== v) b.textContent = v; });

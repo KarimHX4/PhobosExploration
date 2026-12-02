@@ -731,9 +731,7 @@ function updateHUD() {
   const m = C.M(S), p = C.prod(S, m);
   const dr = digRate(), tot = p + dr.me + dr.team;
   $('sR').textContent = fT(S.R); $('sP').textContent = '+' + fT(tot) + '/s';
-  const pk = $('sPk'), share = tot > 0 ? (dr.me + dr.team) / tot * 100 : 0;
-  $('sP').classList.toggle('dig', share >= 1);
-  if (dr.me + dr.team > 0) { pk.hidden = false; pk.textContent = 'dont pioche : ' + (dr.me > 0 ? 'vous +' + fT(dr.me) + '/s' : '') + (dr.me > 0 && dr.team > 0 ? ' · ' : '') + (dr.team > 0 ? 'équipe +' + fT(dr.team) + '/s' : '') + ' (' + (share < 1 ? '< 1' : nf(share, 0)) + ' %)'; } else pk.hidden = true;
+
   $('sD').textContent = fN(S.D); $('sDr').textContent = '+' + fN(C.dRate(S, m)) + ' /s';
   if (!$('mn-oli')) $('sMin').innerHTML = C.MIN.map(x => `<span class="mn" id="mn-${x.id}" title="${esc(x.name)}">${mimg(x.id)}<b></b></span>`).join('');
   C.MIN.forEach(x => { const b = $('mn-' + x.id).lastChild, v = String(S.min[x.id]); if (b.textContent !== v) b.textContent = v; });
