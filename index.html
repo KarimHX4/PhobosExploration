@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MMX · Phobos</title>
-<meta name="mmx-build" content="02/12/2026 09:45">
+<meta name="mmx-build" content="02/12/2026 09:46">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -263,7 +263,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
   <div id="resume"></div>
   <div class="chars" id="chars"></div>
   <div id="hist"></div>
-  <p class="small" style="margin:14px 0 0;text-align:right">Version du 02/12/2026 09:45</p>
+  <p class="small" style="margin:14px 0 0;text-align:right">Version du 02/12/2026 09:46</p>
 </div></div>
 
 <div class="modal" id="dlg"><div class="card" style="max-width:560px" id="dlgBody"></div></div>
@@ -1406,7 +1406,7 @@ function statsText(st) {
 }
 function showCopy(t) { dialog(`<h2>Copier le résumé</h2><p class="small">Sélectionnez le texte puis copiez-le.</p><textarea readonly style="width:100%;height:260px;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.5 Nunito,sans-serif">${esc(t)}</textarea><div class="row2"><button class="btn pri" data-d="stats">Retour</button></div>`); const ta = $('dlgBody').querySelector('textarea'); ta.focus(); ta.select(); }
 function showStats() {
-  curStats = S ? statsOf(S) : null; const h = loadHist(), st = curStats, inApp = /; wv\)/.test(navigator.userAgent);
+  curStats = S ? statsOf(S) : null; const h = loadHist(), st = curStats, inApp = /; wv\)/.test(navigator.userAgent) || (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
   let html = '<h2>Statistiques</h2>';
   if (st) {
     const tot = Object.values(st.min).reduce((a, b) => a + b, 0);

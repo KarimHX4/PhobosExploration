@@ -886,7 +886,7 @@ function statsText(st) {
 }
 function showCopy(t) { dialog(`<h2>Copier le résumé</h2><p class="small">Sélectionnez le texte puis copiez-le.</p><textarea readonly style="width:100%;height:260px;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.5 Nunito,sans-serif">${esc(t)}</textarea><div class="row2"><button class="btn pri" data-d="stats">Retour</button></div>`); const ta = $('dlgBody').querySelector('textarea'); ta.focus(); ta.select(); }
 function showStats() {
-  curStats = S ? statsOf(S) : null; const h = loadHist(), st = curStats, inApp = /; wv\)/.test(navigator.userAgent);
+  curStats = S ? statsOf(S) : null; const h = loadHist(), st = curStats, inApp = /; wv\)/.test(navigator.userAgent) || (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
   let html = '<h2>Statistiques</h2>';
   if (st) {
     const tot = Object.values(st.min).reduce((a, b) => a + b, 0);
