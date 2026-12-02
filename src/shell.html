@@ -207,6 +207,30 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 .skip[hidden]{display:none}
 @media(max-width:600px){.cap p{font-size:13px}.cap{padding:7px 10px}}
 .log li.s{color:var(--blue2);font-style:italic}
+/* mobile à l'horizontale : tout tient sur un écran, scène à gauche, console à droite */
+@media (orientation:landscape) and (max-height:540px){
+#app{padding:6px 10px 6px;max-width:none}
+.top{flex-wrap:nowrap;padding:0 0 6px;gap:8px}
+.brand span{display:none}.brand b{font-size:16px}.brand canvas{width:24px;height:24px}
+.stats{order:0;flex:1 1 auto;flex-basis:auto;flex-wrap:nowrap;gap:6px;overflow:hidden}
+.st{padding:2px 8px;display:flex;gap:6px;align-items:baseline}.st .k{display:none}.st b{font-size:15px}.st small{font-size:11px}
+.mins{padding:2px 8px}.mn{font-size:13px;gap:3px}.mn img{width:18px;height:18px}
+.tools{margin-left:0;flex:none}.tb{min-height:32px;padding:4px 9px;font-size:12px}
+.grid{grid-template-columns:auto minmax(0,1fr);gap:10px;--sh:calc(100dvh - 118px)}
+.grid>section:first-child{position:static;margin:0;padding:0;width:min(calc(var(--sh) * 16 / 9),64vw)}
+.ctrl{grid-template-columns:170px minmax(0,1fr);margin-top:6px;gap:10px}
+.scan{height:40px;min-height:40px;padding:0 10px;font-size:13px}.scan small{display:none}
+.prog .pl{font-size:11px;margin:0 0 3px!important}.prog .pl+.bar{height:10px}.prog .bar.sub{height:4px;margin-top:4px}.prog .bar.sub+.pl{margin-top:3px!important}
+.panel{height:calc(100dvh - 52px);display:flex;flex-direction:column}
+.tabs button{min-height:36px;padding:7px 9px 6px;font-size:13px}
+#tabBody{max-height:none;flex:1;overflow-y:auto;padding:8px}
+.hudtl span{display:none}.hudtl b{font-size:12px}
+.row{grid-template-columns:32px minmax(0,1fr) auto;gap:8px;padding:6px 4px}.row img{width:32px;height:auto}.row .ds{font-size:12px}.buy{min-width:84px;min-height:38px;font-size:13px}
+.cap p{font-size:12px;line-height:1.35}.cap{padding:5px 10px;width:min(78%,440px)}.cap small{font-size:11px}
+#achPop{padding:5px 10px 5px 6px}#achPop img{width:24px;height:24px}#achPop b{font-size:14px}#achPop span{font-size:11px}
+.card{padding:14px}.card h1{font-size:26px}.card p.lead{font-size:13px;margin-bottom:10px}
+.chars{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.ch canvas{aspect-ratio:40/13;object-fit:cover;object-position:50% 38%}.ch p{display:none}.card p.lead{display:none}.ch .in{padding:8px 10px 0;gap:3px}.ch h3{font-size:19px}.ch p,.ch ul{font-size:12px}.ch ul{margin:2px 0 6px}.ch .go{min-height:38px;font-size:14px;margin:auto 10px 0}
+}
 @media (prefers-reduced-motion:reduce){.vm .dia,.ft,.toast{animation:none}}
 </style>
 </head>
