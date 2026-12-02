@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MMX · Phobos</title>
-<meta name="mmx-build" content="02/12/2026 10:02">
+<meta name="mmx-build" content="02/12/2026 14:13">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -289,7 +289,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
   <div id="resume"></div>
   <div class="chars" id="chars"></div>
   <div id="hist"></div>
-  <p class="small" style="margin:14px 0 0;text-align:right">Version du 02/12/2026 10:02</p>
+  <p class="small" style="margin:14px 0 0;text-align:right">Version du 02/12/2026 14:13</p>
 </div></div>
 
 <div class="modal" id="dlg"><div class="card" style="max-width:560px" id="dlgBody"></div></div>
@@ -750,6 +750,15 @@ function spr(x, y, rows, flip, helm) {
   rows.forEach((row, j) => { for (let i = 0; i < w; i++) { const c = SM[row[i]]; if (c) px(x + (flip ? w - 1 - i : i), y + j, c); } });
   if (helm) { const cxh = x + 4, cyh = y + helm; for (let yy = cyh - 7; yy <= cyh + 3; yy++) for (let xx = cxh - 7; xx <= cxh + 7; xx++) { const dd = Math.hypot(xx - cxh, yy - cyh); if (dd > 5.6 && dd < 6.5) px(xx, yy, '#e6ecff'); } px(cxh + (flip ? 4 : -4), cyh - 3, P.wh); }
 }
+/* pioche tenue en main : manche en bois + fer courbé à deux pointes */
+function pickaxe(hx, hy0, dir, up) {
+  const a = up ? -1.15 : .4, ux = Math.cos(a) * dir, uy = Math.sin(a), L = 7, ex = hx + ux * L, ey = hy0 + uy * L;
+  ln(hx, hy0, Math.round(ex), Math.round(ey), '#9a6b45'); px(hx, hy0, SM.k);
+  const qx = -uy, qy = ux;
+  const pts = []; for (let k = -3; k <= 3; k++) { const m = Math.abs(k), back = m === 3 ? -1.2 : m === 2 ? -.5 : 0; pts.push([ex + qx * k + ux * back, ey + qy * k + uy * back, m]); }
+  for (const [x, y] of pts) px(x, y + 1, P.ink);
+  for (const [x, y, m] of pts) px(x, y, m === 3 ? P.wh : m === 0 ? '#6f6890' : '#dcd8ea');
+}
 function lander(x, y, t, scanning) {
   ln(x + 6, y + 14, x + 2, y + 18, P.ink); ln(x + 15, y + 14, x + 19, y + 18, P.ink); rc(x + 1, y + 19, 3, 1, P.ink); rc(x + 18, y + 19, 3, 1, P.ink);
   for (const qx of [x - 7, x + 18]) { rc(qx, y + 7, 10, 5, P.ink); rc(qx + 1, y + 8, 8, 3, P.bl); rc(qx + 3, y + 8, 1, 3, P.bl2); rc(qx + 6, y + 8, 1, 3, P.bl2); }
@@ -1019,7 +1028,7 @@ function draw(t, dt) {
     c.dig = Math.max(0, c.dig - dt);
     const rows = SPR[id], bob = c.walk && Math.floor(c.walk * 8) % 2 ? 1 : 0, sx = Math.round(c.x - 4), sy = Math.round(hy(c.x)) - rows.length - bob;
     spr(sx, sy, rows, c.flip, HELM[id]);
-    if (c.dig > 0) { const up = Math.floor(c.dig * 7) % 2, hx = c.flip ? sx - 1 : sx + 9, dir = c.flip ? -1 : 1; ln(hx, sy + 8, hx + 3 * dir, up ? sy + 4 : sy + 11, P.ink); px(hx + 3 * dir, up ? sy + 4 : sy + 11, P.wh); }
+    if (c.dig > 0) { const up = Math.floor(c.dig * 7) % 2, dir = c.flip ? -1 : 1, hx = c.flip ? sx - 1 : sx + rows[0].length; pickaxe(hx, sy + rows.length - 5, dir, up); }
     if (me && introT < 0 && endT < 0) px(c.x, sy - 9 + (Math.floor(t * 2) % 2), P.gold);
   }
   updCat(dt, t); drawCat(t);
@@ -1464,7 +1473,7 @@ function achNext() { const a = achQ.shift(); if (!a) { achBusy = false; return; 
 initCrew();
 renderBG(0, 0);
 showStart();
-window.MMX = { state: () => S, handle: () => handleEvents(true), cat: () => ({ ...cat, box: catBox() }), moveCat: x => { cat.x = cat.tx = x; cat.mode = "sit"; cat.t = 30; } };
+window.MMX = { state: () => S, handle: () => handleEvents(true), cat: () => ({ ...cat, box: catBox() }), moveCat: x => { cat.x = cat.tx = x; cat.mode = "sit"; cat.t = 30; }, crew: () => crew };
 requestAnimationFrame(loop);
 }
 </script>
