@@ -1,7 +1,7 @@
 /* MMX · Phobos — moteur de jeu (sans DOM) */
 const Core = (() => {
   const PHOBOS = 1.06e13;
-  const BAL = { cost: 1.15, scanCD: 40, scanRange: 0.6, veinLife: 90, hidden: 4, dBase: 0.03, dK: 0.15, dExp: 0.35, veinK: 0.05, veinSamples: 1.5, clickSample: 0.02, workerK: 0.12, prodScale: 0.6, resScale: 1 };
+  const BAL = { cost: 1.15, scanCD: 40, scanRange: 0.6, veinLife: 90, hidden: 4, dBase: 0.03, dK: 0.15, dExp: 0.35, veinK: 0.05, veinSamples: 1.5, clickSample: 0.02, workerK: 0.12, prodScale: 0.56, resScale: 1 };
 
   const CHARS = {
     cassandre: { id: 'cassandre', name: 'Cassandre', role: 'Géologue', branch: 'geo',
@@ -47,9 +47,9 @@ const Core = (() => {
     { id: 'd1', name: 'Antenne grand gain', desc: 'Données ×1,5', cost: 2500, eff: { d: 1.5 }, vis: s => s.M > 800 },
     { id: 'd2', name: 'Relais orbital', desc: 'Données ×1,5', cost: 3e6, eff: { d: 1.5 }, vis: s => s.M > 8e5 },
     { id: 'd3', name: 'Supercalculateur', desc: 'Données ×2', cost: 1e10, eff: { d: 2 }, vis: s => s.M > 3e9 },
-    { id: 'w1', name: 'Un équipier prend la pioche', desc: 'Un équipier creuse à votre place, 2 coups par seconde, de préférence dans les filons', cost: 1500, eff: { workers: 1 }, vis: s => s.M > 600 },
-    { id: 'w2', name: 'Le second équipier aussi', desc: 'Le second équipier creuse à son tour, 2 coups par seconde', cost: 4e4, eff: { workers: 1 }, vis: s => !!s.upg.w1 && s.M > 1.5e4 },
-    { id: 'w3', name: 'Cadence d’équipe', desc: 'Les équipiers creusent deux fois plus vite', cost: 3e6, eff: { wrate: 2 }, vis: s => !!s.upg.w2 && s.M > 1e6 },
+    { id: 'w1', name: 'Un équipier prend la pioche', desc: 'Un équipier creuse à votre place, 2 coups par seconde, de préférence dans les filons', cost: 400, eff: { workers: 1 }, vis: s => s.M > 100 },
+    { id: 'w2', name: 'Le second équipier aussi', desc: 'Le second équipier creuse à son tour, 2 coups par seconde', cost: 6000, eff: { workers: 1 }, vis: s => !!s.upg.w1 && s.M > 2000 },
+    { id: 'w3', name: 'Cadence d’équipe', desc: 'Les équipiers creusent deux fois plus vite', cost: 2e5, eff: { wrate: 2 }, vis: s => !!s.upg.w2 && s.M > 6e4 },
   ];
   MACH.forEach((mc, i) => TH.forEach((th, k) => UPG.push({
     id: 'u' + i + '_' + k, name: mc.name + ' · ' + LV[k], desc: mc.name + ' ×2', mi: i,
