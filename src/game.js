@@ -517,6 +517,7 @@ function dig(fx) {
   clickFx.push({ x: Math.round(gx), t: 0, c: col || P.gold }); if (clickFx.length > 8) clickFx.shift();
   const el = document.createElement('div'); el.className = 'ft' + (rich ? ' rich' : ''); el.textContent = '+' + fT(r.amt);
   el.style.left = (fx * 100) + '%'; el.style.top = ((g - 22) / H * 100) + '%'; $('ov').appendChild(el); setTimeout(() => el.remove(), 1300);
+  if (r.found && cat.sniff && cat.sniff.id === r.v.id) { S.catFinds = (S.catFinds || 0) + 1; cat.sniff = null; }
   if (r.found) { sfx.bell(); toast('Coup de chance : vous avez frappé un filon de ' + MINC[r.v.min].name.toLowerCase() + ' !', col); sel = r.v.id; }
   if (++lastHint === 6) $('hint').style.opacity = 0;
 }
@@ -544,7 +545,7 @@ function handleEvents(quiet) {
     else if (e.type === 'res') { if (!quiet) { sfx.res(); toast('Recherche terminée : ' + e.r.name, P.bl2); } log('Recherche terminée : ' + e.r.name + ' — ' + e.r.desc + '.'); }
     else if (e.type === 'ach') { if (!quiet) { sfx.ach(); achShow(e.a); } log('Succès débloqué : ' + e.a.name + ' (' + e.a.desc + ').', 'a'); markTab('ach'); }
     else if (e.type === 'chapter') { const ch = C.CHAP[e.c]; if (STORY[e.c]) log(STORY[e.c], 's'); log('<b>' + esc(C.CHARS[S.char].name) + ' :</b> ' + esc(JOUR[S.char][e.c]), 'j'); if (e.c >= 6) S.pebble = true; if (!quiet && e.c < 7) { sfx.chap(); caption('Chapitre ' + e.c + ' · ' + ch.name, STORY[e.c], 10); catReact(e.c); } }
-    else if (e.type === 'end') { endT = 0; outBaseY = Math.round(hy(LX + 10)); log(OUTRO.map(o => o[1]).join(' '), 's'); save(); if (!quiet) sfx.chap(); }
+    else if (e.type === 'end') { archive(); endT = 0; outBaseY = Math.round(hy(LX + 10)); log(OUTRO.map(o => o[1]).join(' '), 's'); save(); if (!quiet) sfx.chap(); }
   }
   S.ev.length = 0;
 }
@@ -666,6 +667,8 @@ const ACHP = {
   a7: () => [S.clicks, 100], a8: () => [S.clicks, 1000], a9: () => [S.scans, 10], a10: () => [S.scans, 50], a11: () => [S.veinsDone, 10], a12: () => [S.veinsDone, 50],
   a16: () => [totOwn(), 100], a17: () => [totOwn(), 300], a19: () => [C.MIN.filter(m => S.minTot[m.id] >= 1).length, 5],
   a20: () => [Object.keys(S.res).length, 12], a21: () => [Object.keys(S.res).length, 24], a22: () => [S.pets || 0, 10],
+  a26: () => [C.sumMin(S), 100], a27: () => [C.sumMin(S), 500], a28: () => [S.minTot.mar, 10], a30: () => [S.pets || 0, 50], a31: () => [S.purrs || 0, 10],
+  a33: () => { const b = C.RES.filter(r => r.br === C.CHARS[S.char].branch); return [b.filter(r => S.res[r.id]).length, b.length]; }, a34: () => [S.own.filter(n => n >= 1).length, 10], a35: () => [S.own[0], 100], a36: () => [S.M, C.PHOBOS / 2, fT],
 };
 const richWord = r => r > 5 ? 'signal très fort' : r > 3.5 ? 'signal fort' : 'signal moyen';
 function set(el, k, v) { const n = el.querySelector(`[data-u="${k}"]`); if (n && n.textContent !== v) n.textContent = v; }
@@ -733,7 +736,8 @@ function updateHUD() {
   $('scanSub').textContent = m.auto ? 'Balayage automatique activé' : 'Filons ouverts : ' + C.activeVeins(S) + ' / ' + C.veinCap(S) + ' · touche S';
   // marqueurs de filons
   const ov = $('ov'), live = new Set();
-  for (const v of S.veins) if (v.found) {
+  if (S.end || endT >= 0 || S.t > 45) $('hint').style.opacity = 0;
+  if (!S.end && endT < 0) for (const v of S.veins) if (v.found) {
     live.add('vm' + v.id); let el = document.getElementById('vm' + v.id);
     if (!el) { el = document.createElement('div'); el.className = 'vm'; el.id = 'vm' + v.id; el.innerHTML = mimg(v.min) + '<span class="tag"><span class="tx"></span><span class="lb"><i></i></span></span>'; ov.appendChild(el); }
     el.style.color = MINC[v.min].col; el.style.setProperty('--vc', MINC[v.min].col); el.style.left = (v.x * 100) + '%'; el.style.top = ((hy(v.x * W) + 9) / H * 100) + '%';
@@ -772,6 +776,7 @@ function layoutTags(ov) {
 /* ---------- pause ---------- */
 function setPause(on) {
   if (!S || (S.end && on)) return;
+  if (on && !S.paused) S.pauses = (S.pauses || 0) + 1;
   S.paused = on; clearInterval(holdIv); holdIv = null;
   $('pauseOv').hidden = !on; $('bPause').setAttribute('aria-pressed', on); $('bPause').textContent = on ? 'Reprendre' : 'Pause';
   if (on) save();
@@ -815,6 +820,7 @@ function showStart() {
   $('resume').innerHTML = sv && !sv.end ? `<div class="row2" style="margin:-4px 0 18px"><button class="btn pri" id="bResume">Reprendre la mission de ${esc(C.CHARS[sv.char].name)} · ${fT(sv.M)} extraites</button></div><p class="small" style="margin:-8px 0 12px">Ou recommencez avec un nouvel équipier :</p>` : '';
   $('chars').innerHTML = Object.values(C.CHARS).map(ch => `<div class="ch"><canvas width="40" height="26" data-por="${ch.id}"></canvas><div class="in"><h3>${esc(ch.name)}</h3><div class="rl">${esc(ch.role)}</div><p>${esc(ch.pitch)}</p><ul>${ch.perks.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div><button class="go" data-pick="${ch.id}">Débarquer avec ${esc(ch.name)}</button></div>`).join('');
   document.querySelectorAll('[data-por]').forEach(c => drawPortrait(c, c.dataset.por));
+  const hd = loadHist().filter(x => x.done); $('hist').innerHTML = hd.length ? `<div class="sec">Missions accomplies · ${hd.length}</div><p class="small" style="margin:0">${hd.slice(0, 5).map(x => `${esc(C.CHARS[x.char] ? C.CHARS[x.char].name : '?')} en ${fTime(x.t)}`).join(' · ')}${hd.length > 1 ? ' — meilleur temps : ' + fTime(Math.min(...hd.map(x => x.t))) : ''}</p>` : '';
   $('start').classList.add('show');
   if (sv && !sv.end) $('bResume').onclick = () => { begin(sv); };
 }
@@ -826,6 +832,7 @@ function begin(s, fresh) {
   Object.assign(cat, { x: 70, tx: 70, y: 0, vy: 0, mode: 'sit', t: 3, vis: !S.end, sniff: null, sniffCD: 45, hold: !!S.pebble, pet: 0, perch: 0, after: null, goPerch: false }); introT = -1; hideCap(); $('view').classList.remove('cine'); $('skip').hidden = true;
   if (S.end) for (const id in crew) crew[id].out = false;
   $('start').classList.remove('show'); $('hint').style.opacity = 1; lastHint = 0;
+  if (!S.gid) S.gid = Date.now();
   if (fresh) { log('Orbite de Mars. La mission MMX descend vers Phobos avec un passager clandestin : Technochat, sacré de Birmanie.', 's'); log('<b>' + esc(C.CHARS[S.char].name) + ' :</b> ' + esc(JOUR[S.char][0]), 'j'); startIntro(); }
   else if (s.savedAt) {
     const gap = Math.min(7200, (Date.now() - s.savedAt) / 1000);
@@ -846,21 +853,57 @@ $('dlg').addEventListener('click', e => {
     $('view').classList.remove('cine'); $('skip').hidden = true; $('pauseOv').hidden = true; $('bPause').setAttribute('aria-pressed', false); $('bPause').textContent = 'Pause';
     $('ov').innerHTML = ''; $('toasts').innerHTML = ''; document.title = 'MMX · Phobos'; music(false); showStart();
   }
+  else if (a === 'stats') showStats();
+  else if (a === 'arch') { archive(true); showStats(); toast('Statistiques enregistrées dans le carnet', P.gold); }
+  else if (a === 'copy') { const t = statsText(curStats); const done = () => { showStats(); toast('Résumé copié', P.gold); }; try { navigator.clipboard.writeText(t).then(done, () => showCopy(t)); } catch (_) { showCopy(t); } }
+  else if (a === 'dl') { try { const u = URL.createObjectURL(new Blob([statsText(curStats)], { type: 'text/plain;charset=utf-8' })); const l = document.createElement('a'); l.href = u; l.download = 'mission-mmx-phobos-' + new Date(curStats.date).toISOString().slice(0, 10) + '.txt'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); } catch (_) { showCopy(statsText(curStats)); } showStats(); }
+  else if (a === 'clearHist') { store(HKEY, '[]'); showStats(); }
   else if (a === 'save') { save(); toast('Partie sauvegardée', P.good || P.gold); }
 });
 $('bMenu').onclick = () => dialog(`<h2>Menu</h2><p class="small">La partie se sauvegarde toute seule dans ce navigateur, toutes les 10 secondes. Hors ligne, les machines continuent de creuser (jusqu’à 2 h).</p>
 <p class="small">Astuce : maintenez le doigt ou la souris sur le sol pour creuser en continu. La touche S lance un scan MIRS, la touche P met le jeu en pause.</p>
 <p class="small">MMX (Martian Moons eXploration) est une vraie mission de la JAXA vers Phobos, avec l’instrument MIRS fourni par la France. Miner toute la lune, en revanche, est pure fiction.</p>
 <p class="small">Version du ${esc((document.querySelector('meta[name=mmx-build]') || {}).content || '?')}</p>
-<div class="row2"><button class="btn" data-d="save">Sauvegarder</button><button class="btn" data-d="confirmNew">Nouvelle partie</button><button class="btn" data-d="quit">Quitter le jeu</button><button class="btn pri" data-d="close">Fermer</button></div>`);
+<div class="row2"><button class="btn" data-d="stats">Statistiques</button><button class="btn" data-d="save">Sauvegarder</button><button class="btn" data-d="confirmNew">Nouvelle partie</button><button class="btn" data-d="quit">Quitter le jeu</button><button class="btn pri" data-d="close">Fermer</button></div>`);
 $('bSnd').onclick = e => { AU.on = !AU.on; e.currentTarget.setAttribute('aria-pressed', AU.on); savePrefs(); if (AU.on) { au(); sfx.buy(); } };
 $('bMus').onclick = e => { AU.mus = !AU.mus; e.currentTarget.setAttribute('aria-pressed', AU.mus); savePrefs(); music(AU.mus); if (S) toast(AU.mus ? 'Musique d’ambiance activée' : 'Musique d’ambiance coupée', P.lilac || P.l3); };
 $('bSnd').setAttribute('aria-pressed', AU.on); $('bMus').setAttribute('aria-pressed', AU.mus);
+/* ---------- statistiques et carnet de missions ---------- */
+const HKEY = 'mmx2-history';
+function loadHist() { try { const h = JSON.parse(fetchS(HKEY) || '[]'); return Array.isArray(h) ? h : []; } catch (e) { return []; } }
+function statsOf(s) { return { gid: s.gid || 0, date: Date.now(), char: s.char, done: !!s.end, t: s.t, M: s.M, clicks: s.clicks, scans: s.scans, veins: s.veinsDone, min: Object.assign({}, s.minTot), res: Object.keys(s.res).length, ach: Object.keys(s.ach).length, pets: s.pets || 0, mach: s.own.reduce((a, b) => a + b, 0), chapT: Object.assign({}, s.chapT || {}) }; }
+function archive() { if (!S) return; const st = statsOf(S), h = loadHist().filter(x => !(st.gid && x.gid === st.gid)); h.unshift(st); store(HKEY, JSON.stringify(h.slice(0, 30))); }
+let curStats = null;
+const fDate = d => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+function statsText(st) {
+  const ch = C.CHARS[st.char], L = [`MMX · Mission Phobos — ${ch.name} (${ch.role})`, `${fDate(st.date)} · ${st.done ? 'mission accomplie' : 'mission en cours'}`, '',
+    `Durée : ${fTime(st.t)}`, `Extrait : ${fT(st.M)} (${(st.M / C.PHOBOS * 100).toLocaleString('fr-FR', { maximumSignificantDigits: 3, minimumSignificantDigits: 3 })} % de Phobos)`,
+    `Coups de pioche : ${nf(st.clicks, 0)}`, `Scans MIRS : ${nf(st.scans, 0)}`, `Filons épuisés : ${nf(st.veins, 0)}`, `Machines : ${nf(st.mach, 0)}`,
+    `Recherches : ${st.res} / ${C.RES.length}`, `Succès : ${st.ach} / ${C.ACH.length}`, `Caresses à Technochat : ${nf(st.pets, 0)}`, '', 'Échantillons :'];
+  C.MIN.forEach(m => L.push(`  ${m.name} : ${nf(st.min[m.id] || 0, 0)}`));
+  const cs = Object.entries(st.chapT || {}); if (cs.length) { L.push('', 'Chapitres atteints :'); cs.forEach(([k, v]) => L.push(`  ${k}. ${C.CHAP[k].name} : ${fShort(v)}`)); }
+  return L.join('\n');
+}
+function showCopy(t) { dialog(`<h2>Copier le résumé</h2><p class="small">Sélectionnez le texte puis copiez-le.</p><textarea readonly style="width:100%;height:260px;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.5 Nunito,sans-serif">${esc(t)}</textarea><div class="row2"><button class="btn pri" data-d="stats">Retour</button></div>`); const ta = $('dlgBody').querySelector('textarea'); ta.focus(); ta.select(); }
+function showStats() {
+  curStats = S ? statsOf(S) : null; const h = loadHist(), st = curStats, inApp = /; wv\)/.test(navigator.userAgent);
+  let html = '<h2>Statistiques</h2>';
+  if (st) {
+    const tot = Object.values(st.min).reduce((a, b) => a + b, 0);
+    html += `<p class="small">${esc(C.CHARS[st.char].name)} · ${st.done ? 'mission accomplie' : 'mission en cours'}</p><div class="sg"><div><b>${fTime(st.t)}</b>durée</div><div><b>${fT(st.M)}</b>extraites</div><div><b>${nf(st.clicks, 0)}</b>coups de pioche</div><div><b>${nf(st.scans, 0)}</b>scans MIRS</div><div><b>${nf(st.veins, 0)}</b>filons épuisés</div><div><b>${nf(tot, 0)}</b>échantillons</div><div><b>${st.res} / ${C.RES.length}</b>recherches</div><div><b>${st.ach} / ${C.ACH.length}</b>succès</div><div><b>${nf(st.pets, 0)}</b>caresses</div></div>`;
+    const cs = Object.entries(st.chapT || {}); if (cs.length) html += `<p class="small">Chapitres : ${cs.map(([k, v]) => `${k} à ${fShort(v)}`).join(' · ')}</p>`;
+    html += `<div class="row2" style="margin-top:8px"><button class="btn pri" data-d="arch">Enregistrer dans le carnet</button><button class="btn" data-d="copy">Copier le résumé</button>${inApp ? '' : '<button class="btn" data-d="dl">Télécharger (.txt)</button>'}</div>`;
+  }
+  html += `<div class="sec">Carnet de missions · ${h.length}</div>` + (h.length ? `<ul class="log">${h.map(x => `<li><time>${esc(new Date(x.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}</time><span><b>${esc(C.CHARS[x.char] ? C.CHARS[x.char].name : '?')}</b> · ${x.done ? 'accomplie en ' + fTime(x.t) : 'en cours, ' + fT(x.M) + ' après ' + fShort(x.t)} · ${x.ach} succès · ${nf(Object.values(x.min || {}).reduce((a, b) => a + b, 0), 0)} échantillons</span></li>`).join('')}</ul>` : '<p class="small">Aucune mission enregistrée pour l’instant. Les missions terminées s’y ajoutent toutes seules.</p>');
+  html += `<div class="row2">${h.length ? '<button class="btn" data-d="clearHist">Vider le carnet</button>' : ''}<button class="btn pri" data-d="close">Fermer</button></div>`;
+  dialog(html);
+}
 function showEnd() {
   const tot = Object.values(S.minTot).reduce((a, b) => a + b, 0);
   dialog(`<h2>Phobos a été entièrement ramené sur Terre</h2><p class="small">${esc(JOUR[S.char][7])} — ${esc(C.CHARS[S.char].name)}</p><p class="small">Technochat, lui, a gardé un souvenir : le dernier galet de Phobos.</p>
   <div class="sg"><div><b>${fTime(S.t)}</b>durée de la mission</div><div><b>10,6 Tt</b>extraites et expédiées</div><div><b>${nf(S.clicks, 0)}</b>coups de pioche</div><div><b>${nf(S.scans, 0)}</b>scans MIRS</div><div><b>${nf(S.veinsDone, 0)}</b>filons épuisés</div><div><b>${nf(tot, 0)}</b>échantillons</div><div><b>${Object.keys(S.res).length} / ${C.RES.length}</b>recherches</div><div><b>${C.achCount(S)} / ${C.ACH.length}</b>succès</div><div><b>${nf(S.pets || 0, 0)}</b>caresses à Technochat</div></div>
-  <div class="row2"><button class="btn pri" data-d="new">Nouvelle mission</button><button class="btn" data-d="close">Contempler Mars</button></div>`);
+  <p class="small">Les statistiques de cette mission sont enregistrées dans votre carnet de missions.</p>
+  <div class="row2"><button class="btn pri" data-d="new">Nouvelle mission</button><button class="btn" data-d="stats">Statistiques détaillées</button><button class="btn" data-d="close">Contempler Mars</button></div>`);
 }
 // repères de chapitres sur la barre
 $('achC').onclick = () => { const b = document.querySelector('[data-tab="ach"]'); if (b) b.click(); };

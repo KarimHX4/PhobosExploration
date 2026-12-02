@@ -104,8 +104,25 @@ const Core = (() => {
     ['a19', 'Collection', 'Trouver les 5 minéraux', s => MIN.every(m => s.minTot[m.id] >= 1)],
     ['a20', 'Curieux', '12 recherches', s => Object.keys(s.res).length >= 12], ['a21', 'Encyclopédiste', '24 recherches', s => Object.keys(s.res).length >= 24],
     ['a22', 'Ami des chats', 'Caresser Technochat 10 fois', s => (s.pets || 0) >= 10],
+    ['a23', 'Œil de lynx', 'Trouver un filon caché en creusant vous-même', s => (s.manualFinds || 0) >= 1],
+    ['a24', 'Flair félin', 'Ouvrir un filon repéré par Technochat', s => (s.catFinds || 0) >= 1],
+    ['a25', 'Le gros lot', 'Ouvrir un filon de richesse ×7 ou plus', s => (s.bestRich || 0) >= 7],
+    ['a26', 'Petit musée', 'Récolter 100 échantillons', s => sumMin(s) >= 100],
+    ['a27', 'Lithothèque', 'Récolter 500 échantillons', s => sumMin(s) >= 500],
+    ['a28', 'Morceaux de Mars', 'Récolter 10 basaltes martiens', s => s.minTot.mar >= 10],
+    ['a29', 'Main-d’œuvre', 'Faire creuser vos deux équipiers', s => !!s.upg.w2],
+    ['a30', 'Chat de compagnie', 'Caresser Technochat 50 fois', s => (s.pets || 0) >= 50],
+    ['a31', 'Ronron industriel', 'Déclencher 10 fois le bonus de ronronnement', s => (s.purrs || 0) >= 10],
+    ['a32', 'Pause café', 'Mettre la mission en pause', s => (s.pauses || 0) >= 1],
+    ['a33', 'Spécialiste', 'Terminer la branche de recherche de votre personnage', s => RES.filter(r => r.br === CHARS[s.char].branch).every(r => s.res[r.id])],
+    ['a34', 'Parc complet', 'Posséder au moins une machine de chaque type', s => s.own.every(n => n >= 1)],
+    ['a35', 'Fan de foreuses', 'Posséder 100 foreuses portatives', s => s.own[0] >= 100],
+    ['a36', 'À mi-chemin', 'Extraire la moitié de Phobos', s => s.M >= PHOBOS / 2],
+    ['a37', 'Mission accomplie', 'Ramener tout Phobos sur Terre', s => s.end || s.M >= PHOBOS],
+    ['a38', 'Mission éclair', 'Terminer la mission en moins de 1 h 30', s => (s.end || s.M >= PHOBOS) && s.t < 5400],
   ].map(([id, name, desc, f]) => ({ id, name, desc, f }));
 
+  function sumMin(s) { return MIN.reduce((a, m) => a + (s.minTot[m.id] || 0), 0); }
   function rnd(s) { let t = (s.seed = (s.seed + 0x6D2B79F5) | 0); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
 
   function newState(char, seed) {
@@ -140,20 +157,20 @@ const Core = (() => {
   function machRate(s, m, i) { return MACH[i].prod * m.mach[i] * m.all * (1 + m.achPct * achCount(s)); }
   function baseProd(s, m) { let p = 0; for (let i = 0; i < MACH.length; i++) p += s.own[i] * machRate(s, m, i); return p; }
   function prod(s, m) { m = m || M(s); return baseProd(s, m) * veinMult(s, m) * (s.purr > 0 ? 1.15 : 1); }
-  function pet(s) { s.pets = (s.pets || 0) + 1; if ((s.purrCD || 0) > 0 || s.end) return false; s.purr = 25; s.purrCD = 60; return true; }
+  function pet(s) { s.pets = (s.pets || 0) + 1; if ((s.purrCD || 0) > 0 || s.end) return false; s.purr = 25; s.purrCD = 60; s.purrs = (s.purrs || 0) + 1; return true; }
   function dRate(s, m) { m = m || M(s); return (BAL.dBase + BAL.dK * Math.pow(prod(s, m), BAL.dExp)) * m.d; }
   function clickBase(s, m) { m = m || M(s); return m.click + m.clickPct * prod(s, m); }
 
   function veinAt(s, x) { let best = null; for (const v of s.veins) if (Math.abs(v.x - x) < 0.045 && (!best || Math.abs(v.x - x) < Math.abs(best.x - x))) best = v; return best; }
   function activeVeins(s) { return s.veins.filter(v => v.found).length; }
   function veinCap(s) { return 3 + (M(s).extra ? 1 : 0); }
-  function reveal(s, v, m) { v.found = true; v.life = v.max = BAL.veinLife * m.life; v.acc = 0; v.got = 0; }
+  function reveal(s, v, m) { v.found = true; v.life = v.max = BAL.veinLife * m.life; v.acc = 0; v.got = 0; s.bestRich = Math.max(s.bestRich || 0, richOf(v, m)); }
   function giveSample(s, v) { s.min[v.min]++; s.minTot[v.min]++; v.got = (v.got || 0) + 1; s.ev.push({ type: 'sample', v }); }
 
   function click(s, x, k = 1) {
     if (s.end) return { amt: 0 };
     const m = M(s); let amt = clickBase(s, m) * k, v = veinAt(s, x), found = false;
-    if (v) { if (!v.found && activeVeins(s) < veinCap(s)) { reveal(s, v, m); found = true; s.ev.push({ type: 'reveal', v, manual: true }); } amt *= richOf(v, m); if (v.found) v.acc = (v.acc || 0) + BAL.clickSample * m.samples * (k < 1 ? .5 : 1); }
+    if (v) { if (!v.found && activeVeins(s) < veinCap(s)) { reveal(s, v, m); found = true; if (k === 1) s.manualFinds = (s.manualFinds || 0) + 1; s.ev.push({ type: 'reveal', v, manual: true }); } amt *= richOf(v, m); if (v.found) v.acc = (v.acc || 0) + BAL.clickSample * m.samples * (k < 1 ? .5 : 1); }
     s.R += amt; s.M += amt; s.clicks++;
     return { amt, v, found };
   }
@@ -222,11 +239,11 @@ const Core = (() => {
     const hidden = s.veins.filter(v => !v.found).length;
     if (hidden < BAL.hidden + m.extra) { s.spawnT -= dt; if (s.spawnT <= 0) { spawn(s, m); s.spawnT = 8; } }
     for (const a of ACH) if (!s.ach[a.id] && a.f(s)) { s.ach[a.id] = 1; s.ev.push({ type: 'ach', a }); }
-    while (s.chapter < CHAP.length - 1 && s.M >= CHAP[s.chapter + 1].at) { s.chapter++; s.ev.push({ type: 'chapter', c: s.chapter }); }
-    if (s.M >= PHOBOS) { s.M = PHOBOS; s.end = true; s.ev.push({ type: 'end' }); }
+    while (s.chapter < CHAP.length - 1 && s.M >= CHAP[s.chapter + 1].at) { s.chapter++; (s.chapT = s.chapT || {})[s.chapter] = Math.round(s.t); s.ev.push({ type: 'chapter', c: s.chapter }); }
+    if (s.M >= PHOBOS) { s.M = PHOBOS; s.end = true; for (const a of ACH) if (!s.ach[a.id] && a.f(s)) { s.ach[a.id] = 1; s.ev.push({ type: 'ach', a }); } s.ev.push({ type: 'end' }); }
   }
 
   return { PHOBOS, BAL, CHARS, MACH, MIN, UPG, RES, BR, CHAP, ACH, newState, mods, M, prod, baseProd, dRate, clickBase, machRate, veinMult, richOf,
-    click, scan, scanRange, scanMax, tick, cost, costN, maxBuy, machVisible, buyMach, upgCost, upgAvail, buyUpg, resCost, resOpen, resCan, buyRes, achCount, rnd, activeVeins, veinCap, pet };
+    click, scan, scanRange, scanMax, tick, cost, costN, maxBuy, machVisible, buyMach, upgCost, upgAvail, buyUpg, resCost, resOpen, resCan, buyRes, achCount, rnd, activeVeins, veinCap, pet, sumMin };
 })();
 if (typeof module !== 'undefined') module.exports = Core;
