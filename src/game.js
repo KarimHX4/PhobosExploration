@@ -513,12 +513,16 @@ function draw(t, dt) {
   if (endT < 0) for (let k = 0; k < Math.min(S.own[3], CAPS[3]); k++) MD[3](SLOTS[3][k], 0, t, k);
 }
 
+/* vitesse de récolte à la pioche : moyenne glissante sur 3 s */
+const digs = [];
+function digLog(amt, who) { digs.push([T0, amt, who]); if (digs.length > 600) digs.splice(0, digs.length - 600); }
+function digRate() { const r = { me: 0, team: 0 }; while (digs.length && digs[0][0] < T0 - 3) digs.shift(); for (const [, a, w] of digs) r[w] += a / 3; return r; }
 /* ---------- interactions sur la scène ---------- */
 const view = $('view'); let holdIv = null, lastPX = .5;
 function evX(e) { const r = cv.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); }
 function dig(fx) {
   if (!S || S.end || S.paused) return;
-  au(); const r = C.click(S, fx), gx = fx * W, g = hy(gx);
+  au(); const r = C.click(S, fx), gx = fx * W, g = hy(gx); digLog(r.amt, 'me');
   const me = crew[S.char]; me.tx = gx + (me.x < gx ? -7 : 7); me.dig = .45;
   dents.push({ x: Math.round(gx + (Math.random() - .5) * 4), a: 1 }); if (dents.length > 50) dents.shift();
   const rich = !!r.v, col = r.v ? MINC[r.v.min].col : null;
@@ -546,7 +550,7 @@ function handleEvents(quiet) {
       if (!quiet) { scanFx = { t: 0, rg: C.scanRange(S) }; sfx.scan(); }
       if (e.found.length) { sel = e.found[0].id; if (!quiet) { const rv = C.M(S).reveal; toast('MIRS : ' + e.found.length + ' signature' + (e.found.length > 1 ? 's' : '') + ' détectée' + (e.found.length > 1 ? 's' : '') + ' (' + e.found.map(v => MINC[v.min].name.toLowerCase()).join(', ') + ')', P.bl2); setTimeout(sfx.bell, 900); } }
       else if (!quiet && !C.M(S).auto) toast(C.activeVeins(S) >= C.veinCap(S) ? 'MIRS : tous les filons exploitables sont déjà ouverts' : 'MIRS : rien de neuf dans le champ, réessayez plus tard', P.l4);
-    } else if (e.type === 'wdig') { if (!quiet) workerDig(e); }
+    } else if (e.type === 'wdig') { digLog(e.amt || 0, 'team'); if (!quiet) workerDig(e); }
     else if (e.type === 'sample') { if (!quiet) sampleFx(e.v); }
     else if (e.type === 'done') { log('Filon de ' + MINC[e.v.min].name.toLowerCase() + ' épuisé : ' + e.n + ' échantillon' + (e.n > 1 ? 's' : '') + ' récolté' + (e.n > 1 ? 's' : '') + ', +' + fN(e.d) + ' données.'); if (sel === e.v.id) sel = null; }
     else if (e.type === 'buy') { if (!quiet) sfx.buy(); if (S.own[e.i] === e.q) { log('Nouvelle machine sur le terrain : ' + C.MACH[e.i].name + '.'); if (!quiet) toast('Nouvelle machine : ' + C.MACH[e.i].name, P.gold); } }
@@ -725,7 +729,11 @@ function nope(b) { b.animate([{ transform: 'translateX(-3px)' }, { transform: 't
 
 function updateHUD() {
   const m = C.M(S), p = C.prod(S, m);
-  $('sR').textContent = fT(S.R); $('sP').textContent = '+' + fT(p) + '/s';
+  const dr = digRate(), tot = p + dr.me + dr.team;
+  $('sR').textContent = fT(S.R); $('sP').textContent = '+' + fT(tot) + '/s';
+  const pk = $('sPk'), share = tot > 0 ? (dr.me + dr.team) / tot * 100 : 0;
+  $('sP').classList.toggle('dig', share >= 1);
+  if (dr.me + dr.team > 0) { pk.hidden = false; pk.textContent = 'dont pioche : ' + (dr.me > 0 ? 'vous +' + fT(dr.me) + '/s' : '') + (dr.me > 0 && dr.team > 0 ? ' · ' : '') + (dr.team > 0 ? 'équipe +' + fT(dr.team) + '/s' : '') + ' (' + (share < 1 ? '< 1' : nf(share, 0)) + ' %)'; } else pk.hidden = true;
   $('sD').textContent = fN(S.D); $('sDr').textContent = '+' + fN(C.dRate(S, m)) + ' /s';
   if (!$('mn-oli')) $('sMin').innerHTML = C.MIN.map(x => `<span class="mn" id="mn-${x.id}" title="${esc(x.name)}">${mimg(x.id)}<b></b></span>`).join('');
   C.MIN.forEach(x => { const b = $('mn-' + x.id).lastChild, v = String(S.min[x.id]); if (b.textContent !== v) b.textContent = v; });

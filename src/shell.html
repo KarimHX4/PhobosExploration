@@ -30,6 +30,10 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 .st .k{grid-column:1/-1;font-size:12px;color:var(--mut)}
 .st b{font:700 19px/1.2 Nunito,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .st small{font-size:13px;color:var(--mut);white-space:nowrap}
+.st{grid-template-columns:auto 1fr}
+.st small.pk{grid-column:1/-1;color:var(--gold);font-size:12px;font-weight:700}
+.st small.dig{color:var(--gold);font-weight:700}
+.st small.pk[hidden]{display:none}
 .mins{display:flex;gap:6px;align-items:center;padding:6px 10px}
 .mn{display:flex;align-items:center;gap:5px;font:700 15px Nunito,sans-serif;white-space:nowrap}
 .mn img,.rq img,.vl img,.mc img,.vm img{image-rendering:pixelated;display:inline-block}
@@ -214,7 +218,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 .brand span{display:none}.brand b{font-size:16px}.brand canvas{width:24px;height:24px}
 .stats{order:0;flex:1 1 auto;flex-basis:auto;flex-wrap:nowrap;gap:6px;overflow:hidden}
 .st{padding:2px 8px;display:flex;gap:6px;align-items:baseline}.st .k{display:none}.st b{font-size:15px}.st small{font-size:11px}
-.mins{padding:2px 8px}.mn{font-size:13px;gap:3px}.mn img{width:18px;height:18px}
+.st small.pk{display:none!important}.mins{padding:2px 8px}.mn{font-size:13px;gap:3px}.mn img{width:18px;height:18px}
 .tools{margin-left:0;flex:none}.tb{min-height:32px;padding:4px 9px;font-size:12px}
 .grid{grid-template-columns:auto minmax(0,1fr);gap:10px;--sh:calc(100dvh - 118px)}
 .grid>section:first-child{position:static;margin:0;padding:0;width:min(calc(var(--sh) * 16 / 9),64vw)}
@@ -239,7 +243,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
   <header class="top">
     <div class="brand"><canvas id="logo" width="16" height="16"></canvas><div><b>MMX</b><span>Mission Phobos</span></div></div>
     <div class="stats">
-      <div class="st"><span class="k">Régolithe en stock</span><b id="sR">0 t</b><small id="sP">0 t/s</small></div>
+      <div class="st"><span class="k">Régolithe en stock</span><b id="sR">0 t</b><small id="sP">0 t/s</small><small id="sPk" class="pk" hidden></small></div>
       <div class="st"><span class="k">Données</span><b id="sD">0</b><small id="sDr">0 /s</small></div>
       <div class="st mins" id="sMin" aria-label="Échantillons de minéraux"></div>
     </div>

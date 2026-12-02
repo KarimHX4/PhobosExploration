@@ -222,7 +222,7 @@ const Core = (() => {
       while (s.wacc >= 1) {
         s.wacc -= 1; const fv = s.veins.filter(v => v.found);
         const x = fv.length && rnd(s) < .85 ? Math.min(.97, Math.max(.1, fv[(rnd(s) * fv.length) | 0].x + (rnd(s) - .5) * .05)) : .12 + rnd(s) * .84;
-        const r = click(s, x, BAL.workerK); s.ev.push({ type: 'wdig', x, rich: !!r.v, found: r.found, v: r.v });
+        const r = click(s, x, BAL.workerK); s.ev.push({ type: 'wdig', x, amt: r.amt, rich: !!r.v, found: r.found, v: r.v });
       }
     }
     for (let k = s.veins.length - 1; k >= 0; k--) {
