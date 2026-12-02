@@ -697,8 +697,9 @@ function specText(v, m) {
 
 let built = '';
 function renderTab(force) {
-  const T = TABS[tab], el = $('tabBody'), k = tab + '#' + T.key();
-  if (force || k !== built) { el.innerHTML = T.build(); built = k; }
+  const T = TABS[tab], el = $('tabBody'), ended = !!(S && S.end) && ['mach', 'upg', 'res'].includes(tab), k = tab + '#' + T.key() + ended;
+  if (force || k !== built) { el.innerHTML = (ended ? '<p class="endnote">Mission terminée : Phobos est sur Terre, il n’y a plus rien à acheter.</p>' : '') + T.build(); built = k; }
+  el.classList.toggle('ended', ended);
   T.update(el);
 }
 $('tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; tab = b.dataset.tab; document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === b)); b.classList.remove('new'); renderTab(true); });
