@@ -1,0 +1,43 @@
+plugins {
+    id 'com.android.application'
+}
+
+def runNumber = (System.getenv('RUN_NUMBER') ?: '1') as int
+
+android {
+    namespace 'fr.karimhx4.mmxphobos'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'fr.karimhx4.mmxphobos'
+        minSdk 24
+        targetSdk 34
+        versionCode runNumber
+        versionName "1.0.${runNumber}"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file('mmx-phobos.jks')
+            storePassword 'mmxphobos'
+            keyAlias 'mmx'
+            keyPassword 'mmxphobos'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

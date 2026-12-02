@@ -4,6 +4,8 @@ Jeu incrémental 2D, chill, en pixel art pastel : débarquez sur Phobos avec la 
 
 **Jouer :** https://karimhx4.github.io/PhobosExploration/
 
+**Android :** l'APK est reconstruit automatiquement à chaque mise à jour et publié dans la release [« apk »](https://github.com/KarimHX4/PhobosExploration/releases/tag/apk) (fichier `MMX-Phobos.apk`).
+
 ## Le jeu
 
 - Choisissez votre équipier : **Cassandre** (géologue), **Robin** (scientifique) ou **Karim** (ingénieur). Chacun a ses bonus et sa branche de recherche favorite.
@@ -21,6 +23,7 @@ Jeu incrémental 2D, chill, en pixel art pastel : débarquez sur Phobos avec la 
 - `src/game.js` : rendu pixel art, interface, sons.
 - `src/shell.html` : page HTML et styles.
 - `src/build.py` : assemble `index.html` à partir de `src/` (`python3 src/build.py` depuis la racine).
+- `android/` : enveloppe Android (WebView plein écran qui charge `index.html`), construite par `.github/workflows/android.yml`.
 - `src/sim.js` : simulation de parties pour vérifier l'équilibrage (`cd src && node sim.js`).
 
 MMX (Martian Moons eXploration) est une vraie mission de la JAXA vers Phobos, avec l’instrument MIRS fourni par la France ; miner toute la lune est pure fiction.
