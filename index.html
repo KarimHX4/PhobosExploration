@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MMX · Phobos</title>
-<meta name="mmx-build" content="01/12/2026 16:41">
+<meta name="mmx-build" content="02/12/2026 09:34">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -64,9 +64,9 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 .toast.out{opacity:0;transition:opacity .5s}
 @keyframes tin{from{transform:translateY(-6px);opacity:0}}
 .hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font:500 13px 'Pixelify Sans',sans-serif;color:var(--ink);background:#2e2950cc;padding:5px 10px;border-radius:6px;pointer-events:none;transition:opacity 1s;white-space:nowrap}
-.ctrl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center;margin-top:12px}
+.ctrl{display:grid;grid-template-columns:270px minmax(0,1fr);gap:14px;align-items:center;margin-top:12px}
 @media(max-width:560px){.ctrl{grid-template-columns:minmax(0,1fr)}}
-.scan{position:relative;overflow:hidden;min-height:52px;padding:0 18px;border-radius:10px;border:1px solid var(--blue);background:#2b2c5c;font:600 16px Nunito,sans-serif;text-align:left;display:flex;align-items:center;gap:10px}
+.scan{position:relative;overflow:hidden;min-height:52px;height:56px;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums;padding:0 18px;border-radius:10px;border:1px solid var(--blue);background:#2b2c5c;font:600 16px Nunito,sans-serif;text-align:left;display:flex;align-items:center;gap:10px}
 .scan .fill{position:absolute;inset:0;background:linear-gradient(90deg,#7c8fe055,#c4b2da55,#f2a59355);transform-origin:left;transform:scaleX(1)}
 .scan .lbl,.scan svg{position:relative}
 .scan small{display:block;font:12px Nunito,sans-serif;color:var(--mut)}
@@ -190,7 +190,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
 @media(max-width:600px){.top{gap:8px;padding-bottom:8px}.brand canvas{width:28px;height:28px}.brand b{font-size:18px}.tools{margin-left:auto}.tb{padding:6px 9px;min-height:38px;font-size:13px}
 .stats{order:3;flex-basis:100%;gap:6px}.st{padding:4px 9px}.st b{font-size:17px}.st .k{font-size:11px}.mn{font-size:14px}
 .hudtl span{display:none}.vm .tag{font-size:11px;padding:2px 4px 0}.vm .lb{margin:0 -4px}.hudtl b{font-size:13px}#toasts{max-width:64%}.toast{font-size:12px;padding:4px 8px}.hint{font-size:12px}
-.scan{min-height:46px}.ctrl{gap:8px;margin-top:8px}.row{grid-template-columns:34px minmax(0,1fr) auto;gap:8px;padding:8px 4px}.row img{width:34px;height:auto}.buy{min-width:92px}}
+.scan{min-height:46px;height:50px}.ctrl{gap:8px;margin-top:8px}.row{grid-template-columns:34px minmax(0,1fr) auto;gap:8px;padding:8px 4px}.row img{width:34px;height:auto}.buy{min-width:92px}}
 .pause{position:absolute;inset:0;z-index:20;background:#1f1b36b8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:16px;cursor:default}
 .pause[hidden]{display:none}.pause b{font:600 clamp(26px,5vw,40px)/1 'Pixelify Sans',sans-serif;color:var(--pink)}.pause span{font-size:14px;color:var(--mut);max-width:34ch}
 #bPause[aria-pressed=true]{border-color:var(--coral);color:var(--coral)}
@@ -262,7 +262,7 @@ button:focus-visible{outline:2px solid var(--blue2);outline-offset:2px}
   <p class="lead">L’équipe de la mission MMX se pose sur Phobos avec un objectif fou : extraire toute la lune, tonne après tonne, et la renvoyer vers la Terre. Choisissez qui débarque.</p>
   <div id="resume"></div>
   <div class="chars" id="chars"></div>
-  <p class="small" style="margin:14px 0 0;text-align:right">Version du 01/12/2026 16:41</p>
+  <p class="small" style="margin:14px 0 0;text-align:right">Version du 02/12/2026 09:34</p>
 </div></div>
 
 <div class="modal" id="dlg"><div class="card" style="max-width:560px" id="dlgBody"></div></div>
