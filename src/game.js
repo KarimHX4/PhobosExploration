@@ -870,11 +870,11 @@ $('dlg').addEventListener('click', e => {
     $('ov').innerHTML = ''; $('toasts').innerHTML = ''; document.title = 'MMX · Phobos'; music(false); showStart();
   }
   else if (a === 'stats') showStats();
-  else if (a === 'arch') { archive(true); showStats(); toast('Statistiques enregistrées dans le carnet', P.gold); }
-  else if (a === 'copy') { const t = statsText(curStats); const done = () => { showStats(); toast('Résumé copié', P.gold); }; try { navigator.clipboard.writeText(t).then(done, () => showCopy(t)); } catch (_) { showCopy(t); } }
-  else if (a === 'dl') { try { const u = URL.createObjectURL(new Blob([statsText(curStats)], { type: 'text/plain;charset=utf-8' })); const l = document.createElement('a'); l.href = u; l.download = 'mission-mmx-phobos-' + new Date(curStats.date).toISOString().slice(0, 10) + '.txt'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); } catch (_) { showCopy(statsText(curStats)); } showStats(); }
+  else if (a === 'arch') { archive(true); showStats(); flashBtn('arch', 'Enregistré ✓'); }
+  else if (a === 'copy') { const t = statsText(curStats); const done = () => { showStats(); flashBtn('copy', 'Copié ✓'); }; try { navigator.clipboard.writeText(t).then(done, () => showCopy(t)); } catch (_) { showCopy(t); } }
+  else if (a === 'dl') { try { const u = URL.createObjectURL(new Blob([statsText(curStats)], { type: 'text/plain;charset=utf-8' })); const l = document.createElement('a'); l.href = u; l.download = 'mission-mmx-phobos-' + new Date(curStats.date).toISOString().slice(0, 10) + '.txt'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); showStats(); flashBtn('dl', 'Téléchargé ✓'); } catch (_) { showCopy(statsText(curStats)); } }
   else if (a === 'clearHist') { store(HKEY, '[]'); showStats(); }
-  else if (a === 'save') { save(); toast('Partie sauvegardée', P.good || P.gold); }
+  else if (a === 'save') { save(); $('dlg').classList.add('show'); flashBtn('save', 'Sauvegardé ✓'); }
 });
 $('bMenu').onclick = () => dialog(`<h2>Menu</h2><p class="small">La partie se sauvegarde toute seule dans ce navigateur, toutes les 10 secondes. Hors ligne, les machines continuent de creuser (jusqu’à 2 h).</p>
 <p class="small">Astuce : maintenez le doigt ou la souris sur le sol pour creuser en continu. La touche S lance un scan MIRS, la touche P met le jeu en pause.</p>
@@ -900,6 +900,7 @@ function statsText(st) {
   const cs = Object.entries(st.chapT || {}); if (cs.length) { L.push('', 'Chapitres atteints :'); cs.forEach(([k, v]) => L.push(`  ${k}. ${C.CHAP[k].name} : ${fShort(v)}`)); }
   return L.join('\n');
 }
+function flashBtn(d, txt) { const b = $('dlgBody').querySelector(`[data-d="${d}"]`); if (!b) return; const old = b.textContent; b.textContent = txt; b.classList.add('done'); setTimeout(() => { if (b.isConnected) { b.textContent = old; b.classList.remove('done'); } }, 1800); }
 function showCopy(t) { dialog(`<h2>Copier le résumé</h2><p class="small">Sélectionnez le texte puis copiez-le.</p><textarea readonly style="width:100%;height:260px;background:var(--bg2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.5 Nunito,sans-serif">${esc(t)}</textarea><div class="row2"><button class="btn pri" data-d="stats">Retour</button></div>`); const ta = $('dlgBody').querySelector('textarea'); ta.focus(); ta.select(); }
 function showStats() {
   curStats = S ? statsOf(S) : null; const h = loadHist(), st = curStats, inApp = /; wv\)/.test(navigator.userAgent) || (() => { try { return window.self !== window.top; } catch (_) { return true; } })();
